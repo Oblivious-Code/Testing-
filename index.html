@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Waffles 3D Studio — Breed Builder, Fur Painter & Enrichment</title>
+  <title>Waffles 3D Studio — Breed Builder, Fur Painter & Controllable Laser</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #171513;
       color: #f6f2ea;
+      touch-action: none;
     }
-    canvas { display: block; width: 100vw; height: 100vh; }
+    canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
 
     /* Top HUD */
     #top-bar {
@@ -25,21 +26,22 @@
       align-items: flex-start;
       gap: 8px;
       pointer-events: none;
-      z-index: 15;
+      z-index: 20;
     }
 
     .glass {
-      background: rgba(22, 20, 18, 0.82);
+      background: rgba(22, 20, 18, 0.85);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
       padding: 10px 12px;
       pointer-events: auto;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.38);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      touch-action: auto;
     }
 
-    #stats-panel { min-width: 205px; max-width: 250px; }
+    #stats-panel { min-width: 195px; max-width: 245px; }
     #dog-header {
       display: flex;
       align-items: center;
@@ -69,7 +71,7 @@
       color: #dcd5c9;
     }
     .bar-bg {
-      width: 96px;
+      width: 92px;
       height: 7px;
       background: rgba(255,255,255,0.12);
       border-radius: 999px;
@@ -86,12 +88,14 @@
       flex-direction: column;
       gap: 6px;
       align-items: flex-end;
+      pointer-events: auto;
+      touch-action: auto;
     }
 
     button.ui-btn {
-      background: rgba(34, 31, 28, 0.9);
+      background: rgba(34, 31, 28, 0.92);
       color: #f6f2ea;
-      border: 1px solid rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.18);
       border-radius: 10px;
       padding: 8px 11px;
       font-size: 12px;
@@ -100,9 +104,10 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      touch-action: manipulation;
       transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    button.ui-btn:hover { border-color: #e09f3e; background: rgba(54, 49, 44, 0.95); }
+    button.ui-btn:hover { border-color: #e09f3e; background: rgba(56, 51, 46, 0.96); }
     button.ui-btn:active { transform: scale(0.97); }
     button.ui-btn.active { background: #e09f3e; color: #171513; border-color: #ffd180; }
 
@@ -115,7 +120,7 @@
       max-height: calc(100vh - 155px);
       overflow-y: auto;
       display: none;
-      z-index: 25;
+      z-index: 35;
       touch-action: pan-y;
     }
     #studio-drawer.open { display: block; }
@@ -138,17 +143,19 @@
     input[type="range"] {
       width: 100%;
       accent-color: #e09f3e;
-      height: 18px;
+      height: 20px;
+      touch-action: pan-x;
     }
     select, input[type="text"] {
       width: 100%;
-      background: rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.12);
       color: #fff;
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.22);
       border-radius: 8px;
       padding: 6px 8px;
       font-size: 12px;
       outline: none;
+      touch-action: auto;
     }
     select option { background: #222; }
 
@@ -164,6 +171,7 @@
       border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.35);
       cursor: pointer;
+      touch-action: manipulation;
     }
     .swatch.selected { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 0 2px #e09f3e; }
 
@@ -176,17 +184,18 @@
       height: 108px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 16;
+      z-index: 20;
+      touch-action: none;
     }
     #joystick-knob {
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      background: rgba(224, 159, 62, 0.85);
+      background: rgba(224, 159, 62, 0.88);
       border: 2px solid #fff;
       box-shadow: 0 4px 12px rgba(0,0,0,0.4);
       transform: translate(0px, 0px);
@@ -205,10 +214,10 @@
       max-width: calc(100vw - 16px);
       padding: 6px 8px;
       border-radius: 14px;
-      background: rgba(22, 20, 18, 0.82);
+      background: rgba(22, 20, 18, 0.85);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,0.14);
-      z-index: 16;
+      border: 1px solid rgba(255,255,255,0.16);
+      z-index: 20;
       touch-action: pan-x;
     }
     #action-dock::-webkit-scrollbar { display: none; }
@@ -219,7 +228,7 @@
       top: 14px;
       left: 50%;
       transform: translateX(-50%) translateY(-20px);
-      background: rgba(20, 18, 16, 0.92);
+      background: rgba(20, 18, 16, 0.94);
       border: 1px solid #e09f3e;
       color: #fff;
       padding: 7px 14px;
@@ -229,7 +238,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
-      z-index: 30;
+      z-index: 40;
       white-space: nowrap;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -240,7 +249,7 @@
       font-size: 24px;
       transform: translate(-50%, -100%);
       opacity: 0;
-      z-index: 12;
+      z-index: 15;
       text-shadow: 0 3px 10px rgba(0,0,0,0.6);
     }
 
@@ -269,8 +278,8 @@
     </div>
 
     <div id="top-right-btns">
-      <button class="ui-btn" id="toggle-studio-btn">🎨 Breed & Paint Studio</button>
-      <button class="ui-btn" id="toggle-cam-btn">🎥 Cam: 1st Person</button>
+      <button type="button" class="ui-btn" id="toggle-studio-btn">🎨 Breed &amp; Paint Studio</button>
+      <button type="button" class="ui-btn" id="toggle-cam-btn">🎥 Cam: 1st Person</button>
     </div>
   </div>
 
@@ -278,18 +287,18 @@
   <div class="glass" id="studio-drawer">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
       <strong style="font-size:13px;">Waffles Customiser</strong>
-      <button class="ui-btn" id="close-drawer-btn" style="padding:4px 8px;">✕</button>
+      <button type="button" class="ui-btn" id="close-drawer-btn" style="padding:4px 8px;">✕</button>
     </div>
 
     <div class="drawer-tabs">
-      <button class="ui-btn active" id="tab-builder">🧬 Breed Builder</button>
-      <button class="ui-btn" id="tab-painter">🖌️ 3D Fur Painter</button>
+      <button type="button" class="ui-btn active" id="tab-builder">🧬 Breed Builder</button>
+      <button type="button" class="ui-btn" id="tab-painter">🖌️ 3D Fur Painter</button>
     </div>
 
     <!-- Tab 1: Breed Builder -->
     <div id="panel-builder">
       <div class="ctrl-group">
-        <div class="ctrl-label"><span>Name & Preset</span></div>
+        <div class="ctrl-label"><span>Name &amp; Preset</span></div>
         <input type="text" id="dog-name-input" value="Waffles" placeholder="Dog name..." style="margin-bottom:6px;" />
         <select id="preset-select">
           <option value="golden">Golden Retriever</option>
@@ -324,7 +333,7 @@
       </div>
 
       <div class="ctrl-group">
-        <div class="ctrl-label"><span>Ears & Tail</span></div>
+        <div class="ctrl-label"><span>Ears &amp; Tail</span></div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
           <select id="sel-ears">
             <option value="floppy">Floppy Ears</option>
@@ -355,8 +364,8 @@
         <strong>Paint Mode:</strong> Drag directly on Waffles' 3D body or head to paint custom markings, spots, or stripes!
       </p>
       <div style="display:flex; gap:6px; margin-bottom:8px;">
-        <button class="ui-btn active" id="btn-paint-mode" style="flex:1; justify-content:center;">🖌️ Paint: ON</button>
-        <button class="ui-btn" id="btn-clear-paint" style="flex:1; justify-content:center;">🧹 Reset Coat</button>
+        <button type="button" class="ui-btn active" id="btn-paint-mode" style="flex:1; justify-content:center;">🖌️ Paint: ON</button>
+        <button type="button" class="ui-btn" id="btn-clear-paint" style="flex:1; justify-content:center;">🧹 Reset Coat</button>
       </div>
       <div class="ctrl-group">
         <div class="ctrl-label"><span>Paint Color</span></div>
@@ -376,15 +385,16 @@
 
   <!-- Bottom Quick Actions & Cool Gadgets -->
   <div id="action-dock">
-    <button class="ui-btn" id="act-laser">🔴 RC Laser</button>
-    <button class="ui-btn" id="act-puzzle">🧩 Puzzle Toy</button>
-    <button class="ui-btn" id="act-ball">🎾 Throw Ball</button>
-    <button class="ui-btn" id="act-treat">🦴 Give Treat</button>
-    <button class="ui-btn" id="act-feed">🥣 Fill Bowls</button>
-    <button class="ui-btn" id="act-pet">❤️ Pet</button>
-    <button class="ui-btn" id="act-spin">💫 Spin</button>
-    <button class="ui-btn" id="act-speak">🔊 Speak</button>
-    <button class="ui-btn" id="act-sleep">🛏️ Bedtime</button>
+    <button type="button" class="ui-btn" id="act-laser">🔴 RC Laser: OFF</button>
+    <button type="button" class="ui-btn" id="act-laser-auto">🌀 Auto-Sweep</button>
+    <button type="button" class="ui-btn" id="act-puzzle">🧩 Puzzle Toy</button>
+    <button type="button" class="ui-btn" id="act-ball">🎾 Throw Ball</button>
+    <button type="button" class="ui-btn" id="act-treat">🦴 Give Treat</button>
+    <button type="button" class="ui-btn" id="act-feed">🥣 Fill Bowls</button>
+    <button type="button" class="ui-btn" id="act-pet">❤️ Pet</button>
+    <button type="button" class="ui-btn" id="act-spin">💫 Spin</button>
+    <button type="button" class="ui-btn" id="act-speak">🔊 Speak</button>
+    <button type="button" class="ui-btn" id="act-sleep">🛏️ Bedtime</button>
   </div>
 
   <script type="importmap">
@@ -486,6 +496,8 @@
     floor.receiveShadow = true;
     scene.add(floor);
 
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02);
+
     const wallMat = new THREE.MeshStandardMaterial({ color: '#f3ede2', roughness: 0.9 });
     function addWall(w, h, x, y, z, rotY = 0) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.25), wallMat);
@@ -528,22 +540,42 @@
     scene.add(bowl);
 
     // ==========================================
-    // 3. COOL GADGET: RC LASER POINTER & PUZZLE TOY
+    // 3. CONTROLLABLE RC LASER & PUZZLE TOY
     // ==========================================
-    const laserState = { active: false, pos: new THREE.Vector3(0, 0.02, 0), timer: 0 };
+    const laserState = {
+      active: false,
+      autoSweep: false,
+      pos: new THREE.Vector3(0, 0.02, 0)
+    };
     const laserDot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.045, 16, 16),
+      new THREE.SphereGeometry(0.05, 16, 16),
       new THREE.MeshBasicMaterial({ color: '#ff1e42' })
     );
     laserDot.visible = false;
     scene.add(laserDot);
 
-    const laserBeamMat = new THREE.LineBasicMaterial({ color: '#ff2a55', transparent: true, opacity: 0.55 });
+    const laserBeamMat = new THREE.LineBasicMaterial({ color: '#ff2a55', transparent: true, opacity: 0.65 });
     const laserBeam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), laserBeamMat);
     laserBeam.visible = false;
     scene.add(laserBeam);
 
-    // Interactive Treat Puzzle Box (dispenses treats when nudged!)
+    function aimLaserAtClientPos(clientX, clientY) {
+      if (!laserState.active) return;
+      const rc = new THREE.Raycaster();
+      const coords = new THREE.Vector2(
+        (clientX / window.innerWidth) * 2 - 1,
+        -(clientY / window.innerHeight) * 2 + 1
+      );
+      rc.setFromCamera(coords, camera);
+      const hit = new THREE.Vector3();
+      if (rc.ray.intersectPlane(floorPlane, hit)) {
+        laserState.pos.x = THREE.MathUtils.clamp(hit.x, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+        laserState.pos.z = THREE.MathUtils.clamp(hit.z, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+        laserState.pos.y = 0.02;
+      }
+    }
+
+    // Interactive Treat Puzzle Box
     const puzzleToy = new THREE.Group();
     const puzzleBox = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.16, 0.42),
@@ -602,7 +634,6 @@
         paintCtx.fillStyle = secondaryHex;
         paintCtx.fillRect(0, 270, 512, 242);
       }
-      // Subtle fur strokes
       for (let i = 0; i < 6000; i++) {
         paintCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
         paintCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 7);
@@ -675,7 +706,6 @@
         body.add(pelvis);
         this.paintTargets.push(pelvis);
 
-        // Neck & Head
         const neck = new THREE.Group();
         neck.position.set(0, 0.14 * s, 0.36 * s);
         body.add(neck);
@@ -726,7 +756,6 @@
           head.add(eye);
         });
 
-        // Ears
         this.rig.ears = [];
         [-1, 1].forEach(side => {
           const ep = new THREE.Group();
@@ -755,7 +784,6 @@
           this.rig.ears.push(ep);
         });
 
-        // Tail
         const tail = new THREE.Group();
         tail.position.set(0, 0.06 * s, -0.38 * s);
         body.add(tail);
@@ -783,7 +811,6 @@
           tail.add(tm);
         }
 
-        // Legs
         this.rig.legs = {};
         const uLen = 0.28 * legScale;
         const lLen = 0.27 * legScale;
@@ -828,7 +855,7 @@
     // ==========================================
     const state = {
       name: 'Waffles',
-      mode: 'curious', // curious | laser | puzzle | fetch | return | eat | sleep | sit | spin
+      mode: 'curious',
       happiness: 85,
       fullness: 78,
       energy: 90,
@@ -874,7 +901,7 @@
     }
 
     // ==========================================
-    // 6. MOBILE JOYSTICK + TOUCH/MOUSE LOOK & PAINT
+    // 6. JOYSTICK + CANVAS LOOK, LASER & PAINT
     // ==========================================
     const player = {
       pos: new THREE.Vector3(0, 1.65, 4.3),
@@ -893,19 +920,21 @@
       joyPointerId = e.pointerId;
       updateJoystick(e);
     });
-    window.addEventListener('pointermove', e => {
+    joyZone.addEventListener('pointermove', e => {
       if (e.pointerId === joyPointerId) {
         e.stopPropagation();
         updateJoystick(e);
       }
     });
-    window.addEventListener('pointerup', e => {
+    function releaseJoystick(e) {
       if (e.pointerId === joyPointerId) {
         joyPointerId = null;
         joyVec.x = 0; joyVec.y = 0;
         joyKnob.style.transform = 'translate(0px, 0px)';
       }
-    });
+    }
+    joyZone.addEventListener('pointerup', releaseJoystick);
+    joyZone.addEventListener('pointercancel', releaseJoystick);
 
     function updateJoystick(e) {
       const rect = joyZone.getBoundingClientRect();
@@ -931,13 +960,16 @@
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
+    const drawerEl = document.getElementById('studio-drawer');
+    const panelPainterEl = document.getElementById('panel-painter');
+    const isDrawerOpen = () => drawerEl.classList.contains('open');
+    const isPainterActive = () => isDrawerOpen() && panelPainterEl.style.display !== 'none';
+
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    let lookPointerId = null;
-    let lastLook = { x: 0, y: 0 };
+    let canvasPointerId = null;
+    let lastPointer = { x: 0, y: 0 };
     let isPainting = false;
-    const drawerOpen = () => document.getElementById('studio-drawer').classList.contains('open');
-    const painterTabActive = () => document.getElementById('panel-painter').style.display !== 'none';
 
     function paintAtClientPos(clientX, clientY) {
       ndc.x = (clientX / window.innerWidth) * 2 - 1;
@@ -960,16 +992,19 @@
 
     renderer.domElement.addEventListener('pointerdown', e => {
       if (e.pointerId === joyPointerId) return;
-      if (drawerOpen() && painterTabActive() && state.paintEnabled) {
-        if (paintAtClientPos(e.clientX, e.clientY)) {
-          isPainting = true;
-          return;
-        }
-      }
-      lookPointerId = e.pointerId;
-      lastLook = { x: e.clientX, y: e.clientY };
+      canvasPointerId = e.pointerId;
+      lastPointer = { x: e.clientX, y: e.clientY };
 
-      // Check tap on dog or puzzle toy
+      if (isPainterActive() && state.paintEnabled && paintAtClientPos(e.clientX, e.clientY)) {
+        isPainting = true;
+        return;
+      }
+
+      if (laserState.active) {
+        aimLaserAtClientPos(e.clientX, e.clientY);
+        return;
+      }
+
       ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
       ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
@@ -980,24 +1015,31 @@
       }
     });
 
-    window.addEventListener('pointermove', e => {
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (e.pointerId !== canvasPointerId) return;
       if (isPainting) {
         paintAtClientPos(e.clientX, e.clientY);
         return;
       }
-      if (e.pointerId === lookPointerId) {
-        const dx = e.clientX - lastLook.x;
-        const dy = e.clientY - lastLook.y;
-        lastLook = { x: e.clientX, y: e.clientY };
-        player.yaw -= dx * 0.0045;
-        player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.05, 0.85);
+      if (laserState.active && !laserState.autoSweep) {
+        aimLaserAtClientPos(e.clientX, e.clientY);
+        return;
       }
+      const dx = e.clientX - lastPointer.x;
+      const dy = e.clientY - lastPointer.y;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      player.yaw -= dx * 0.0045;
+      player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.05, 0.85);
     });
 
-    window.addEventListener('pointerup', e => {
-      if (e.pointerId === lookPointerId) lookPointerId = null;
-      isPainting = false;
-    });
+    function releaseCanvasPointer(e) {
+      if (e.pointerId === canvasPointerId) {
+        canvasPointerId = null;
+        isPainting = false;
+      }
+    }
+    renderer.domElement.addEventListener('pointerup', releaseCanvasPointer);
+    renderer.domElement.addEventListener('pointercancel', releaseCanvasPointer);
 
     // ==========================================
     // 7. STUDIO UI BINDINGS & ACTIONS
@@ -1030,33 +1072,40 @@
       paintRow.appendChild(s2);
     });
 
-    document.getElementById('toggle-studio-btn').onclick = () => {
-      document.getElementById('studio-drawer').classList.toggle('open');
-    };
-    document.getElementById('close-drawer-btn').onclick = () => {
-      document.getElementById('studio-drawer').classList.remove('open');
-    };
+    const toggleStudioBtn = document.getElementById('toggle-studio-btn');
+    toggleStudioBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = drawerEl.classList.toggle('open');
+      toggleStudioBtn.classList.toggle('active', open);
+    });
 
-    document.getElementById('tab-builder').onclick = () => {
+    document.getElementById('close-drawer-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      drawerEl.classList.remove('open');
+      toggleStudioBtn.classList.remove('active');
+    });
+
+    document.getElementById('tab-builder').addEventListener('click', () => {
       document.getElementById('tab-builder').classList.add('active');
       document.getElementById('tab-painter').classList.remove('active');
       document.getElementById('panel-builder').style.display = 'block';
-      document.getElementById('panel-painter').style.display = 'none';
-    };
-    document.getElementById('tab-painter').onclick = () => {
+      panelPainterEl.style.display = 'none';
+    });
+
+    document.getElementById('tab-painter').addEventListener('click', () => {
       document.getElementById('tab-painter').classList.add('active');
       document.getElementById('tab-builder').classList.remove('active');
-      document.getElementById('panel-painter').style.display = 'block';
+      panelPainterEl.style.display = 'block';
       document.getElementById('panel-builder').style.display = 'none';
       toast('Drag on Waffles to paint his fur!');
-    };
+    });
 
-    document.getElementById('dog-name-input').oninput = e => {
+    document.getElementById('dog-name-input').addEventListener('input', e => {
       state.name = e.target.value.trim() || 'Waffles';
       refreshHUD();
-    };
+    });
 
-    document.getElementById('preset-select').onchange = e => {
+    document.getElementById('preset-select').addEventListener('change', e => {
       const p = PRESETS[e.target.value];
       if (!p) return;
       Object.assign(dogConfig, p);
@@ -1065,7 +1114,7 @@
       dog.rebuild();
       AudioSys.bark(dogConfig.pitch);
       toast(`Loaded ${e.target.selectedOptions[0].text} preset!`);
-    };
+    });
 
     function syncBuilderInputs() {
       document.getElementById('sl-size').value = dogConfig.size;
@@ -1082,52 +1131,79 @@
 
     ['size', 'legs', 'snout', 'fluff'].forEach(key => {
       const sl = document.getElementById(`sl-${key}`);
-      sl.oninput = () => {
+      sl.addEventListener('input', () => {
         dogConfig[key] = parseFloat(sl.value);
         document.getElementById(`val-${key}`).textContent = dogConfig[key].toFixed(2);
         dog.rebuild();
-      };
+      });
     });
 
-    document.getElementById('sel-ears').onchange = e => { dogConfig.ears = e.target.value; dog.rebuild(); };
-    document.getElementById('sel-tail').onchange = e => { dogConfig.tail = e.target.value; dog.rebuild(); };
+    document.getElementById('sel-ears').addEventListener('change', e => { dogConfig.ears = e.target.value; dog.rebuild(); });
+    document.getElementById('sel-tail').addEventListener('change', e => { dogConfig.tail = e.target.value; dog.rebuild(); });
 
-    document.getElementById('btn-paint-mode').onclick = e => {
+    document.getElementById('btn-paint-mode').addEventListener('click', e => {
       state.paintEnabled = !state.paintEnabled;
       e.target.textContent = state.paintEnabled ? '🖌️ Paint: ON' : '✋ Rotate Only';
       e.target.classList.toggle('active', state.paintEnabled);
-    };
-    document.getElementById('btn-clear-paint').onclick = () => {
+    });
+    document.getElementById('btn-clear-paint').addEventListener('click', () => {
       fillCoatCanvas(dogConfig.color, dogConfig.pattern, dogConfig.secondary);
       dog.rebuild();
       toast('Coat reset!');
-    };
-    document.getElementById('sl-brush').oninput = e => {
+    });
+    document.getElementById('sl-brush').addEventListener('input', e => {
       state.brushSize = parseInt(e.target.value, 10);
       document.getElementById('val-brush').textContent = `${state.brushSize}px`;
-    };
+    });
 
-    document.getElementById('toggle-cam-btn').onclick = e => {
+    document.getElementById('toggle-cam-btn').addEventListener('click', e => {
       player.followCam = !player.followCam;
       e.target.textContent = player.followCam ? '🎥 Cam: Follow Dog' : '🎥 Cam: 1st Person';
       e.target.classList.toggle('active', player.followCam);
-    };
+    });
 
-    // Cool Gadget: RC Laser Chase
-    document.getElementById('act-laser').onclick = () => {
+    const laserBtn = document.getElementById('act-laser');
+    const laserAutoBtn = document.getElementById('act-laser-auto');
+
+    function setLaserActive(enabled) {
+      laserState.active = enabled;
+      laserDot.visible = enabled;
+      laserBeam.visible = enabled;
+      laserBtn.textContent = enabled ? '🔴 RC Laser: ON' : '🔴 RC Laser: OFF';
+      laserBtn.classList.toggle('active', enabled);
+      if (enabled) {
+        const hit = new THREE.Vector3();
+        const rc = new THREE.Raycaster();
+        rc.setFromCamera(new THREE.Vector2(0, -0.15), camera);
+        if (rc.ray.intersectPlane(floorPlane, hit)) {
+          laserState.pos.x = THREE.MathUtils.clamp(hit.x, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+          laserState.pos.z = THREE.MathUtils.clamp(hit.z, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+        }
+        state.mode = 'laser';
+        state.boredom -= 22;
+        state.happiness += 8;
+        showBubble('🔴');
+        toast(`Drag on the room to aim the laser for ${state.name}!`);
+      } else {
+        laserState.autoSweep = false;
+        laserAutoBtn.classList.remove('active');
+        if (state.mode === 'laser') state.mode = 'curious';
+      }
+    }
+
+    laserBtn.addEventListener('click', () => {
       AudioSys.chirp();
-      laserState.active = true;
-      laserState.timer = 10;
-      laserDot.visible = true;
-      laserBeam.visible = true;
-      state.mode = 'laser';
-      state.boredom -= 28;
-      state.happiness += 10;
-      showBubble('🔴');
-      toast(`RC Laser active! ${state.name} is hunting the red dot!`);
-    };
+      setLaserActive(!laserState.active);
+    });
 
-    // Enrichment: Treat Puzzle Box
+    laserAutoBtn.addEventListener('click', () => {
+      AudioSys.chirp();
+      if (!laserState.active) setLaserActive(true);
+      laserState.autoSweep = !laserState.autoSweep;
+      laserAutoBtn.classList.toggle('active', laserState.autoSweep);
+      toast(laserState.autoSweep ? 'Laser Auto-Sweep ON' : 'Manual Laser Aim ON');
+    });
+
     function triggerPuzzleToy() {
       AudioSys.chirp();
       state.mode = 'puzzle';
@@ -1137,9 +1213,9 @@
       showBubble('🧩');
       toast(`${state.name} is solving the treat puzzle toy!`);
     }
-    document.getElementById('act-puzzle').onclick = triggerPuzzleToy;
+    document.getElementById('act-puzzle').addEventListener('click', triggerPuzzleToy);
 
-    document.getElementById('act-ball').onclick = () => {
+    document.getElementById('act-ball').addEventListener('click', () => {
       AudioSys.chirp();
       ballPhys.inMouth = false;
       ballPhys.active = true;
@@ -1152,9 +1228,9 @@
       state.mode = 'fetch';
       state.boredom -= 18;
       showBubble('🎾');
-    };
+    });
 
-    document.getElementById('act-treat').onclick = () => {
+    document.getElementById('act-treat').addEventListener('click', () => {
       AudioSys.chirp();
       const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
       treatMesh.position.set(
@@ -1166,15 +1242,15 @@
       state.mode = 'eat';
       state.target.copy(treatMesh.position);
       showBubble('🦴');
-    };
+    });
 
-    document.getElementById('act-feed').onclick = () => {
+    document.getElementById('act-feed').addEventListener('click', () => {
       AudioSys.chirp();
       state.mode = 'eat';
       state.target.set(bowlsPos.x - 0.4, 0, bowlsPos.z + 0.4);
       showBubble('🥣');
       toast(`Filled ${state.name}'s bowl!`);
-    };
+    });
 
     function petDog() {
       AudioSys.chirp();
@@ -1183,27 +1259,28 @@
       if (state.mode === 'sleep') state.mode = 'curious';
       showBubble('❤️');
     }
-    document.getElementById('act-pet').onclick = petDog;
+    document.getElementById('act-pet').addEventListener('click', petDog);
 
-    document.getElementById('act-spin').onclick = () => {
+    document.getElementById('act-spin').addEventListener('click', () => {
       AudioSys.bark(dogConfig.pitch);
       state.mode = 'spin';
       state.timer = 1.2;
       state.boredom -= 12;
       showBubble('💫');
-    };
+    });
 
-    document.getElementById('act-speak').onclick = () => {
+    document.getElementById('act-speak').addEventListener('click', () => {
       AudioSys.bark(dogConfig.pitch);
       showBubble('🐾');
-    };
+    });
 
-    document.getElementById('act-sleep').onclick = () => {
+    document.getElementById('act-sleep').addEventListener('click', () => {
+      setLaserActive(false);
       state.mode = 'sleep';
       state.target.copy(dogBedPos);
       showBubble('💤');
       toast(`${state.name} is heading to bed.`);
-    };
+    });
 
     // ==========================================
     // 8. MAIN LOOP
@@ -1233,7 +1310,6 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
 
-      // Player movement (Joystick + WASD/Arrows)
       const kFwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
       const kRight = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       const moveZ = kFwd - joyVec.y;
@@ -1263,26 +1339,18 @@
         camera.lookAt(player.pos.clone().add(dir));
       }
 
-      // RC Laser update
       if (laserState.active) {
-        laserState.timer -= dt;
-        laserState.pos.x = Math.sin(t * 2.3) * 3.4;
-        laserState.pos.z = Math.cos(t * 1.7) * 2.8;
+        if (laserState.autoSweep) {
+          laserState.pos.x = Math.sin(t * 2.3) * 3.4;
+          laserState.pos.z = Math.cos(t * 1.7) * 2.8;
+        }
         laserDot.position.copy(laserState.pos);
         const posAttr = laserBeam.geometry.getAttribute('position');
         posAttr.setXYZ(0, player.pos.x, player.pos.y - 0.25, player.pos.z);
         posAttr.setXYZ(1, laserState.pos.x, laserState.pos.y, laserState.pos.z);
         posAttr.needsUpdate = true;
-
-        if (laserState.timer <= 0) {
-          laserState.active = false;
-          laserDot.visible = false;
-          laserBeam.visible = false;
-          state.mode = 'curious';
-        }
       }
 
-      // Ball bounce
       if (ballPhys.active && !ballPhys.inMouth) {
         ballPhys.vel.y -= 9.8 * dt;
         ballPhys.pos.addScaledVector(ballPhys.vel, dt);
@@ -1299,7 +1367,6 @@
         }
       }
 
-      // Boredom & stats simulation
       state.boredom += dt * 0.85;
       state.fullness -= dt * 0.3;
       state.energy -= dt * 0.2;
@@ -1308,7 +1375,6 @@
       }
       refreshHUD();
 
-      // Dog AI
       let speed = 0;
       if (state.mode === 'laser' && laserState.active) {
         moveDogTo(laserState.pos, 4.1, dt);
@@ -1379,7 +1445,6 @@
         speed = 1.8;
         if (state.timer <= 0) state.mode = 'curious';
       } else {
-        // Curious exploration when bored or wandering
         state.exploreCooldown -= dt;
         if (state.exploreCooldown <= 0) {
           const radius = state.boredom > 65 ? 5.2 : 2.8;
@@ -1395,7 +1460,6 @@
         speed = d > 0.15 ? moveSpd : 0;
       }
 
-      // Limb & Tail animation
       const rig = dog.rig;
       if (state.mode === 'sleep' && speed === 0) {
         rig.body.position.y = THREE.MathUtils.lerp(rig.body.position.y, rig.hipH * 0.45, 0.1);
