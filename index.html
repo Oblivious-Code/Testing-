@@ -1,820 +1,1506 @@
 <!DoCTypE HtMl>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Waffles 3D Studio</title>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Waffles 3D Studio — Breed Builder, Fur Painter & Controllable Laser</title>
   <style>
-    :root {
-      color-scheme: dark;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      margin: 0;
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
       overflow: hidden;
-      background: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #171513;
+      color: #f6f2ea;
+      touch-action: none;
     }
+    canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
 
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    #panel {
+    /* Top HUD */
+    #top-bar {
       position: fixed;
-      z-index: 2;
-      top: 16px;
-      left: 16px;
-      max-width: min(440px, calc(100vw - 32px));
-      padding: 14px 16px;
-      border: 1px solid rgba(255,255,255,.18);
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .glass {
+      background: rgba(22, 20, 18, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
-      background: rgba(13, 22, 38, .82);
-      color: #f8fafc;
-      box-shadow: 0 10px 32px rgba(0,0,0,.25);
-      backdrop-filter: blur(10px);
+      padding: 10px 12px;
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      touch-action: auto;
     }
 
-    #panel h1 {
-      margin: 0 0 6px;
-      font-size: 18px;
+    #stats-panel { min-width: 195px; max-width: 245px; }
+    #dog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    #dog-title-name { font-size: 15px; font-weight: 700; }
+    #dog-state-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: #e09f3e;
+      color: #171513;
+      padding: 2px 7px;
+      border-radius: 999px;
     }
 
-    #panel p {
-      margin: 0 0 10px;
-      color: #cbd5e1;
-      font-size: 13px;
-      line-height: 1.45;
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #dcd5c9;
+    }
+    .bar-bg {
+      width: 92px;
+      height: 7px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+    #bar-happy { background: #f4a261; width: 85%; }
+    #bar-hunger { background: #2a9d8f; width: 78%; }
+    #bar-energy { background: #e9c46a; width: 90%; }
+    #bar-boredom { background: #e76f51; width: 15%; }
+
+    #top-right-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+      pointer-events: auto;
+      touch-action: auto;
     }
 
-    #cameraButtons {
+    button.ui-btn {
+      background: rgba(34, 31, 28, 0.92);
+      color: #f6f2ea;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      touch-action: manipulation;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button.ui-btn:hover { border-color: #e09f3e; background: rgba(56, 51, 46, 0.96); }
+    button.ui-btn:active { transform: scale(0.97); }
+    button.ui-btn.active { background: #e09f3e; color: #171513; border-color: #ffd180; }
+
+    /* Drawer for Breed Builder & 3D Fur Painter */
+    #studio-drawer {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      width: min(350px, calc(100vw - 20px));
+      max-height: calc(100vh - 155px);
+      overflow-y: auto;
+      display: none;
+      z-index: 35;
+      touch-action: pan-y;
+    }
+    #studio-drawer.open { display: block; }
+
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .ctrl-group { margin-bottom: 9px; }
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #d6cfc2;
+      margin-bottom: 3px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e09f3e;
+      height: 20px;
+      touch-action: pan-x;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+      touch-action: auto;
+    }
+    select option { background: #222; }
+
+    .swatch-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 6px;
+      margin: 6px 0 10px;
     }
-
-    button {
-      padding: 7px 10px;
-      border: 1px solid rgba(255,255,255,.2);
-      border-radius: 8px;
-      background: #26354c;
-      color: #fff;
-      font: inherit;
-      font-size: 12px;
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.35);
       cursor: pointer;
+      touch-action: manipulation;
     }
+    .swatch.selected { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 0 2px #e09f3e; }
 
-    button:hover, button.active {
-      border-color: #facc15;
-      background: #51421c;
-    }
-
-    #status {
-      margin-top: 9px;
-      color: #fde68a;
-      font-size: 12px;
-    }
-
-    #error {
-      display: none;
+    /* Virtual Mobile Joystick */
+    #joystick-zone {
       position: fixed;
-      z-index: 3;
-      right: 16px;
-      bottom: 16px;
-      max-width: min(540px, calc(100vw - 32px));
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: #7f1d1d;
-      color: white;
-      font-size: 13px;
+      bottom: 84px;
+      left: 18px;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      touch-action: none;
+    }
+    #joystick-knob {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(224, 159, 62, 0.88);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      transform: translate(0px, 0px);
+    }
+
+    /* Bottom Action Dock */
+    #action-dock {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: calc(100vw - 16px);
+      padding: 6px 8px;
+      border-radius: 14px;
+      background: rgba(22, 20, 18, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.16);
+      z-index: 20;
+      touch-action: pan-x;
+    }
+    #action-dock::-webkit-scrollbar { display: none; }
+
+    /* Toast & Bubble */
+    #toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(20, 18, 16, 0.94);
+      border: 1px solid #e09f3e;
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 40;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #bubble {
+      position: fixed;
+      pointer-events: none;
+      font-size: 24px;
+      transform: translate(-50%, -100%);
+      opacity: 0;
+      z-index: 15;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.6);
+    }
+
+    @media (min-width: 820px) {
+      #action-dock { flex-wrap: wrap; justify-content: center; overflow-x: visible; }
+      #joystick-zone { bottom: 92px; left: 24px; }
     }
   </style>
+</head>
+<body>
+
+  <div id="toast">Welcome to Waffles 3D Studio!</div>
+  <div id="bubble">❤️</div>
+
+  <!-- Top HUD -->
+  <div id="top-bar">
+    <div class="glass" id="stats-panel">
+      <div id="dog-header">
+        <span id="dog-title-name">Waffles</span>
+        <span id="dog-state-badge">Curious</span>
+      </div>
+      <div class="stat-row"><span>Happiness</span><div class="bar-bg"><div class="bar-fill" id="bar-happy"></div></div></div>
+      <div class="stat-row"><span>Fullness</span><div class="bar-bg"><div class="bar-fill" id="bar-hunger"></div></div></div>
+      <div class="stat-row"><span>Energy</span><div class="bar-bg"><div class="bar-fill" id="bar-energy"></div></div></div>
+      <div class="stat-row"><span>Boredom</span><div class="bar-bg"><div class="bar-fill" id="bar-boredom"></div></div></div>
+    </div>
+
+    <div id="top-right-btns">
+      <button type="button" class="ui-btn" id="toggle-studio-btn">🎨 Breed &amp; Paint Studio</button>
+      <button type="button" class="ui-btn" id="toggle-cam-btn">🎥 Cam: 1st Person</button>
+    </div>
+  </div>
+
+  <!-- Breed Builder & 3D Fur Painter Drawer -->
+  <div class="glass" id="studio-drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong style="font-size:13px;">Waffles Customiser</strong>
+      <button type="button" class="ui-btn" id="close-drawer-btn" style="padding:4px 8px;">✕</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button type="button" class="ui-btn active" id="tab-builder">🧬 Breed Builder</button>
+      <button type="button" class="ui-btn" id="tab-painter">🖌️ 3D Fur Painter</button>
+    </div>
+
+    <!-- Tab 1: Breed Builder -->
+    <div id="panel-builder">
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Name &amp; Preset</span></div>
+        <input type="text" id="dog-name-input" value="Waffles" placeholder="Dog name..." style="margin-bottom:6px;" />
+        <select id="preset-select">
+          <option value="golden">Golden Retriever</option>
+          <option value="husky">Siberian Husky</option>
+          <option value="corgi">Pembroke Welsh Corgi</option>
+          <option value="dalmatian">Dalmatian</option>
+          <option value="doberman">Doberman Pinscher</option>
+          <option value="pug">Fawn Pug</option>
+          <option value="poodle">Apricot Poodle</option>
+          <option value="shiba">Shiba Inu</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Body Size</span><span id="val-size">1.00</span></div>
+        <input type="range" id="sl-size" min="0.65" max="1.25" step="0.02" value="1.00" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Leg Height</span><span id="val-legs">1.00</span></div>
+        <input type="range" id="sl-legs" min="0.45" max="1.28" step="0.02" value="1.00" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Snout Length</span><span id="val-snout">1.00</span></div>
+        <input type="range" id="sl-snout" min="0.40" max="1.30" step="0.02" value="1.00" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Fur Fluffiness</span><span id="val-fluff">0.75</span></div>
+        <input type="range" id="sl-fluff" min="0.10" max="1.00" step="0.05" value="0.75" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Ears &amp; Tail</span></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <select id="sel-ears">
+            <option value="floppy">Floppy Ears</option>
+            <option value="longFloppy">Long Hound Ears</option>
+            <option value="pointed">Pointed Ears</option>
+            <option value="largePointed">Large Upright Ears</option>
+            <option value="button">Button Ears</option>
+          </select>
+          <select id="sel-tail">
+            <option value="feathered">Feathered Tail</option>
+            <option value="whip">Whip Tail</option>
+            <option value="curled">Curled Tail</option>
+            <option value="bob">Bob Tail</option>
+            <option value="pom">Pom Tail</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Base Coat Color</span></div>
+        <div class="swatch-row" id="coat-swatches"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 3D Fur Painter Editor Mode -->
+    <div id="panel-painter" style="display:none;">
+      <p style="font-size:11px; color:#d6cfc2; line-height:1.45; margin-bottom:8px;">
+        <strong>Paint Mode:</strong> Drag directly on Waffles' 3D body or head to paint custom markings, spots, or stripes!
+      </p>
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <button type="button" class="ui-btn active" id="btn-paint-mode" style="flex:1; justify-content:center;">🖌️ Paint: ON</button>
+        <button type="button" class="ui-btn" id="btn-clear-paint" style="flex:1; justify-content:center;">🧹 Reset Coat</button>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Paint Color</span></div>
+        <div class="swatch-row" id="paint-swatches"></div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Brush Size</span><span id="val-brush">22px</span></div>
+        <input type="range" id="sl-brush" min="8" max="54" step="2" value="22" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Virtual Mobile Joystick (Left) -->
+  <div id="joystick-zone" title="Move around house">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Bottom Quick Actions & Cool Gadgets -->
+  <div id="action-dock">
+    <button type="button" class="ui-btn" id="act-laser">🔴 RC Laser: OFF</button>
+    <button type="button" class="ui-btn" id="act-laser-auto">🌀 Auto-Sweep</button>
+    <button type="button" class="ui-btn" id="act-puzzle">🧩 Puzzle Toy</button>
+    <button type="button" class="ui-btn" id="act-ball">🎾 Throw Ball</button>
+    <button type="button" class="ui-btn" id="act-treat">🦴 Give Treat</button>
+    <button type="button" class="ui-btn" id="act-feed">🥣 Fill Bowls</button>
+    <button type="button" class="ui-btn" id="act-pet">❤️ Pet</button>
+    <button type="button" class="ui-btn" id="act-spin">💫 Spin</button>
+    <button type="button" class="ui-btn" id="act-speak">🔊 Speak</button>
+    <button type="button" class="ui-btn" id="act-sleep">🛏️ Bedtime</button>
+  </div>
 
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
       }
     }
   </script>
-</head>
-
-<body>
-  <section id="panel">
-    <h1>Waffles 3D Studio</h1>
-    <p>Move: WASD · Turn: Q/E · Kick ball: Space · Camera: 1, 2, or 3</p>
-    <div id="cameraButtons">
-      <button data-mode="first">1 · First Person</button>
-      <button data-mode="player">2 · Player View</button>
-      <button data-mode="dog">3 · Follow Dog</button>
-    </div>
-    <div id="status">Camera: Player View</div>
-  </section>
-  <div id="error"></div>
 
   <script type="module">
-    import * as THREE from "three";
+    import * as THREE from 'three';
 
-    const errorBox = document.querySelector("#error");
-
-    try {
-      // ---------- Scene and renderer ----------
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xa8d8f0);
-      scene.fog = new THREE.Fog(0xa8d8f0, 24, 55);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.0;
-      document.body.appendChild(renderer.domElement);
-
-      const camera = new THREE.PerspectiveCamera(
-        65,
-        window.innerWidth / window.innerHeight,
-        0.1,
-        100
-      );
-      camera.rotation.order = "YXZ";
-
-      scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x66715a, 2.0));
-
-      const sun = new THREE.DirectionalLight(0xfff2d1, 3.2);
-      sun.position.set(-5, 12, 7);
-      sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
-      sun.shadow.camera.left = -18;
-      sun.shadow.camera.right = 18;
-      sun.shadow.camera.top = 18;
-      sun.shadow.camera.bottom = -18;
-      scene.add(sun);
-
-      // ---------- Room dimensions and materials ----------
-      const HALF_W = 7.5;
-      const BACK_Z = -6;
-      const FRONT_Z = 6;
-      const WALL_H = 5.2;
-      const CEILING_Y = WALL_H;
-      const DOOR_HALF_W = 1.45;
-      const WALL_T = 0.24;
-      const BALL_R = 0.38;
-
-      const wallMat = new THREE.MeshStandardMaterial({
-        color: 0xe9cda6,
-        roughness: 0.88
-      });
-      const trimMat = new THREE.MeshStandardMaterial({
-        color: 0x845634,
-        roughness: 0.72
-      });
-      const floorMat = new THREE.MeshStandardMaterial({
-        color: 0xd7c09e,
-        roughness: 1
-      });
-      const grassMat = new THREE.MeshStandardMaterial({
-        color: 0x78a96a,
-        roughness: 1
-      });
-
-      function addBox(parent, size, position, material, castShadow = true) {
-        const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(size.x, size.y, size.z),
-          material
-        );
-        mesh.position.copy(position);
-        mesh.castShadow = castShadow;
-        mesh.receiveShadow = true;
-        parent.add(mesh);
-        return mesh;
-      }
-
-      function addSphere(parent, position, scale, material, segments = 24) {
-        const mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(1, segments, Math.max(12, segments >> 1)),
-          material
-        );
-        mesh.position.copy(position);
-        mesh.scale.copy(scale);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        parent.add(mesh);
-        return mesh;
-      }
-
-      // Outside ground, then the room's floor.
-      addBox(
-        scene,
-        new THREE.Vector3(80, 0.2, 80),
-        new THREE.Vector3(0, -0.23, 0),
-        grassMat,
-        false
-      );
-
-      addBox(
-        scene,
-        new THREE.Vector3(HALF_W * 2, 0.2, FRONT_Z - BACK_Z),
-        new THREE.Vector3(0, -0.1, (FRONT_Z + BACK_Z) / 2),
-        floorMat,
-        false
-      );
-
-      // Room walls: the front wall is split to leave a doorway.
-      addBox(
-        scene,
-        new THREE.Vector3(HALF_W * 2 + WALL_T, WALL_H, WALL_T),
-        new THREE.Vector3(0, WALL_H / 2, BACK_Z),
-        wallMat
-      );
-      addBox(
-        scene,
-        new THREE.Vector3(WALL_T, WALL_H, FRONT_Z - BACK_Z),
-        new THREE.Vector3(-HALF_W, WALL_H / 2, 0),
-        wallMat
-      );
-      addBox(
-        scene,
-        new THREE.Vector3(WALL_T, WALL_H, FRONT_Z - BACK_Z),
-        new THREE.Vector3(HALF_W, WALL_H / 2, 0),
-        wallMat
-      );
-
-      const frontSegmentW = HALF_W - DOOR_HALF_W;
-      addBox(
-        scene,
-        new THREE.Vector3(frontSegmentW, WALL_H, WALL_T),
-        new THREE.Vector3(
-          -(DOOR_HALF_W + frontSegmentW / 2),
-          WALL_H / 2,
-          FRONT_Z
-        ),
-        wallMat
-      );
-      addBox(
-        scene,
-        new THREE.Vector3(frontSegmentW, WALL_H, WALL_T),
-        new THREE.Vector3(
-          DOOR_HALF_W + frontSegmentW / 2,
-          WALL_H / 2,
-          FRONT_Z
-        ),
-        wallMat
-      );
-
-      // Door frame.
-      const postX = DOOR_HALF_W + 0.07;
-      addBox(
-        scene,
-        new THREE.Vector3(0.14, 3.15, 0.18),
-        new THREE.Vector3(-postX, 1.575, FRONT_Z - 0.06),
-        trimMat
-      );
-      addBox(
-        scene,
-        new THREE.Vector3(0.14, 3.15, 0.18),
-        new THREE.Vector3(postX, 1.575, FRONT_Z - 0.06),
-        trimMat
-      );
-      addBox(
-        scene,
-        new THREE.Vector3(DOOR_HALF_W * 2 + 0.28, 0.16, 0.18),
-        new THREE.Vector3(0, 3.15, FRONT_Z - 0.06),
-        trimMat
-      );
-
-      // A translucent ceiling makes the ceiling boundary visible.
-      const ceiling = new THREE.Mesh(
-        new THREE.PlaneGeometry(HALF_W * 2, FRONT_Z - BACK_Z),
-        new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0.10,
-          side: THREE.DoubleSide
-        })
-      );
-      ceiling.rotation.x = Math.PI / 2;
-      ceiling.position.set(0, CEILING_Y, (FRONT_Z + BACK_Z) / 2);
-      scene.add(ceiling);
-
-      // ---------- Player: procedural toon-shaded avatar ----------
-      const toon = (color) => new THREE.MeshToonMaterial({ color });
-
-      const player = new THREE.Group();
-      player.position.set(-2.6, 0, 1.5);
-      scene.add(player);
-
-      const avatar = new THREE.Group();
-      player.add(avatar);
-
-      const skinMat = toon(0xffd6bd);
-      const hairMat = toon(0x322545);
-      const shirtMat = toon(0x5b8bd9);
-      const pantsMat = toon(0x39415e);
-      const shoeMat = toon(0xf4f1e8);
-      const eyeWhiteMat = toon(0xffffff);
-      const eyeDarkMat = toon(0x252235);
-      const accentMat = toon(0xf5c84c);
-
-      // Body and clothing.
-      addSphere(avatar, new THREE.Vector3(0, 1.05, 0), new THREE.Vector3(0.38, 0.52, 0.25), shirtMat);
-      addSphere(avatar, new THREE.Vector3(0, 1.58, 0.02), new THREE.Vector3(0.33, 0.40, 0.30), skinMat);
-
-      // Hair cap and side locks.
-      addSphere(avatar, new THREE.Vector3(0, 1.82, -0.015), new THREE.Vector3(0.36, 0.27, 0.34), hairMat);
-      addSphere(avatar, new THREE.Vector3(-0.30, 1.64, -0.02), new THREE.Vector3(0.12, 0.25, 0.18), hairMat);
-      addSphere(avatar, new THREE.Vector3(0.30, 1.64, -0.02), new THREE.Vector3(0.12, 0.25, 0.18), hairMat);
-
-      // Hair fringe.
-      for (let i = 0; i < 5; i++) {
-        const x = -0.25 + i * 0.125;
-        const fringe = new THREE.Mesh(
-          new THREE.ConeGeometry(0.105, 0.29, 7),
-          hairMat
-        );
-        fringe.position.set(x, 1.72 + (i % 2) * 0.03, 0.255);
-        fringe.rotation.x = 0.26;
-        fringe.rotation.z = (i - 2) * 0.09;
-        fringe.castShadow = true;
-        avatar.add(fringe);
-      }
-
-      // Large stylized eyes, facing the avatar's local +Z direction.
-      for (const x of [-0.145, 0.145]) {
-        addSphere(
-          avatar,
-          new THREE.Vector3(x, 1.59, 0.287),
-          new THREE.Vector3(0.085, 0.115, 0.045),
-          eyeWhiteMat
-        );
-        addSphere(
-          avatar,
-          new THREE.Vector3(x, 1.585, 0.326),
-          new THREE.Vector3(0.042, 0.075, 0.025),
-          eyeDarkMat
-        );
-        addSphere(
-          avatar,
-          new THREE.Vector3(x - 0.012, 1.62, 0.346),
-          new THREE.Vector3(0.018, 0.025, 0.012),
-          eyeWhiteMat,
-          16
-        );
-      }
-
-      // Simple collar and tie.
-      addBox(
-        avatar,
-        new THREE.Vector3(0.25, 0.09, 0.06),
-        new THREE.Vector3(0, 1.42, 0.24),
-        shoeMat
-      );
-      addSphere(
-        avatar,
-        new THREE.Vector3(0, 1.25, 0.26),
-        new THREE.Vector3(0.065, 0.17, 0.045),
-        accentMat
-      );
-
-      // Arms, legs, and shoes.
-      const armParts = [];
-      for (const side of [-1, 1]) {
-        const arm = addSphere(
-          avatar,
-          new THREE.Vector3(side * 0.43, 1.03, 0),
-          new THREE.Vector3(0.13, 0.38, 0.14),
-          shirtMat
-        );
-        arm.rotation.z = side * -0.12;
-        armParts.push(arm);
-
-        addSphere(
-          avatar,
-          new THREE.Vector3(side * 0.43, 0.68, 0.015),
-          new THREE.Vector3(0.12, 0.12, 0.13),
-          skinMat
-        );
-
-        addSphere(
-          avatar,
-          new THREE.Vector3(side * 0.17, 0.38, 0),
-          new THREE.Vector3(0.15, 0.40, 0.16),
-          pantsMat
-        );
-
-        addSphere(
-          avatar,
-          new THREE.Vector3(side * 0.17, 0.11, 0.09),
-          new THREE.Vector3(0.18, 0.11, 0.28),
-          shoeMat
-        );
-      }
-
-      // ---------- Dog: rounded, detailed procedural model ----------
-      const dogRoot = new THREE.Group();
-      dogRoot.position.set(2.8, 0, 1.2);
-      scene.add(dogRoot);
-
-      const dog = new THREE.Group();
-      dogRoot.add(dog);
-
-      const furMat = toon(0xc98d4e);
-      const lightFurMat = toon(0xf3d4a7);
-      const darkFurMat = toon(0x4a2d21);
-      const noseMat = toon(0x29212a);
-      const dogEyeMat = toon(0x17151b);
-      const collarMat = toon(0x42a8a0);
-
-      // Rounded body, chest, neck, and head.
-      addSphere(dog, new THREE.Vector3(0, 0.78, -0.12), new THREE.Vector3(0.48, 0.48, 0.78), furMat);
-      addSphere(dog, new THREE.Vector3(0, 0.82, 0.45), new THREE.Vector3(0.36, 0.40, 0.38), lightFurMat);
-      addSphere(dog, new THREE.Vector3(0, 1.05, 0.62), new THREE.Vector3(0.49, 0.46, 0.48), furMat);
-
-      // Rounded muzzle and nose.
-      addSphere(dog, new THREE.Vector3(0, 0.91, 1.02), new THREE.Vector3(0.34, 0.24, 0.36), lightFurMat);
-      addSphere(dog, new THREE.Vector3(0, 1.01, 1.31), new THREE.Vector3(0.13, 0.095, 0.11), noseMat);
-
-      // Eyes with small highlights.
-      for (const x of [-0.22, 0.22]) {
-        addSphere(
-          dog,
-          new THREE.Vector3(x, 1.19, 0.99),
-          new THREE.Vector3(0.095, 0.11, 0.065),
-          eyeMat = dogEyeMat
-        );
-        addSphere(
-          dog,
-          new THREE.Vector3(x - 0.018, 1.225, 1.045),
-          new THREE.Vector3(0.025, 0.03, 0.018),
-          eyeWhiteMat,
-          16
-        );
-      }
-
-      // Floppy ears.
-      const leftEar = addSphere(
-        dog,
-        new THREE.Vector3(-0.42, 1.04, 0.49),
-        new THREE.Vector3(0.20, 0.36, 0.17),
-        darkFurMat
-      );
-      leftEar.rotation.z = 0.22;
-
-      const rightEar = addSphere(
-        dog,
-        new THREE.Vector3(0.42, 1.04, 0.49),
-        new THREE.Vector3(0.20, 0.36, 0.17),
-        darkFurMat
-      );
-      rightEar.rotation.z = -0.22;
-
-      // Collar and tag.
-      const collar = new THREE.Mesh(
-        new THREE.TorusGeometry(0.34, 0.055, 10, 32),
-        collarMat
-      );
-      collar.position.set(0, 0.89, 0.52);
-      collar.rotation.x = Math.PI / 2;
-      collar.castShadow = true;
-      dog.add(collar);
-
-      addSphere(
-        dog,
-        new THREE.Vector3(0, 0.72, 0.84),
-        new THREE.Vector3(0.09, 0.12, 0.045),
-        accentMat
-      );
-
-      // Four short legs.
-      const legs = [];
-      for (const x of [-0.29, 0.29]) {
-        for (const z of [-0.56, 0.42]) {
-          const leg = addSphere(
-            dog,
-            new THREE.Vector3(x, 0.31, z),
-            new THREE.Vector3(0.14, 0.34, 0.15),
-            furMat
-          );
-          legs.push(leg);
-          addSphere(
-            dog,
-            new THREE.Vector3(x, 0.11, z + 0.035),
-            new THREE.Vector3(0.16, 0.11, 0.20),
-            lightFurMat
-          );
-        }
-      }
-
-      // Curved-looking tail made from overlapping rounded pieces.
-      const tailBase = addSphere(
-        dog,
-        new THREE.Vector3(0, 1.03, -0.86),
-        new THREE.Vector3(0.14, 0.16, 0.38),
-        furMat
-      );
-      tailBase.rotation.x = -0.75;
-
-      // ---------- Ball ----------
-      const ballGroup = new THREE.Group();
-      ballGroup.position.set(0.4, BALL_R, -0.4);
-      scene.add(ballGroup);
-
-      const ballMat = new THREE.MeshStandardMaterial({
-        color: 0xf5b52e,
-        roughness: 0.45
-      });
-      const ballMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(BALL_R, 32, 24),
-        ballMat
-      );
-      ballMesh.castShadow = true;
-      ballMesh.receiveShadow = true;
-      ballGroup.add(ballMesh);
-
-      const ballStripe = new THREE.Mesh(
-        new THREE.TorusGeometry(BALL_R * 0.72, 0.025, 8, 48),
-        new THREE.MeshStandardMaterial({ color: 0xf8f3df, roughness: 0.5 })
-      );
-      ballStripe.rotation.y = Math.PI / 2;
-      ballGroup.add(ballStripe);
-
-      const ball = {
-        position: ballGroup.position,
-        velocity: new THREE.Vector3(1.8, 2.6, -0.8),
-        radius: BALL_R
-      };
-
-      // ---------- Ball collision physics ----------
-      // axis is "x", "y", or "z". outwardSign points toward the wall.
-      function bounceBallAt(ballState, axis, boundary, outwardSign, restitution = 0.82) {
-        ballState.position[axis] = boundary;
-        if (ballState.velocity[axis] * outwardSign > 0) {
-          ballState.velocity[axis] *= -restitution;
-        }
-      }
-
-      function collideBallWithRoom(ballState) {
-        const r = ballState.radius;
-
-        // Left and right walls.
-        const xLimit = HALF_W - r;
-        if (ballState.position.x > xLimit) {
-          bounceBallAt(ballState, "x", xLimit, 1);
-        } else if (ballState.position.x < -xLimit) {
-          bounceBallAt(ballState, "x", -xLimit, -1);
-        }
-
-        // Back wall.
-        const backLimit = BACK_Z + r;
-        if (ballState.position.z < backLimit) {
-          bounceBallAt(ballState, "z", backLimit, -1);
-        }
-
-        // Front wall, except where the ball fits through the doorway.
-        const doorFits = Math.abs(ballState.position.x) <= DOOR_HALF_W - r;
-        if (ballState.position.z + r > FRONT_Z && !doorFits) {
-          bounceBallAt(ballState, "z", FRONT_Z - r, 1);
-        }
-
-        // Ceiling.
-        const ceilingLimit = CEILING_Y - r;
-        if (ballState.position.y > ceilingLimit) {
-          bounceBallAt(ballState, "y", ceilingLimit, 1, 0.72);
-        }
-
-        // Floor bounce with energy loss and a little rolling friction.
-        if (ballState.position.y < r) {
-          ballState.position.y = r;
-          if (ballState.velocity.y < 0) {
-            ballState.velocity.y = -ballState.velocity.y * 0.68;
-            ballState.velocity.x *= 0.96;
-            ballState.velocity.z *= 0.96;
-          }
-          if (Math.abs(ballState.velocity.y) < 0.18) {
-            ballState.velocity.y = 0;
-          }
-        }
-      }
-
-      const GRAVITY = 9.8;
-
-      function updateBall(dt) {
-        // Small physics substeps reduce the chance of the ball tunneling through a wall.
-        const speed = ball.velocity.length();
-        const steps = Math.min(24, Math.max(1, Math.ceil(speed * dt / (BALL_R * 0.45))));
-        const stepDt = dt / steps;
-
-        for (let i = 0; i < steps; i++) {
-          ball.velocity.y -= GRAVITY * stepDt;
-          ball.position.addScaledVector(ball.velocity, stepDt);
-          collideBallWithRoom(ball);
-        }
-
-        // Light rolling slowdown when the ball is on the floor.
-        if (ball.position.y <= BALL_R + 0.001 && ball.velocity.y === 0) {
-          const drag = Math.exp(-0.42 * dt);
-          ball.velocity.x *= drag;
-          ball.velocity.z *= drag;
-        }
-
-        ballGroup.rotation.x += ball.velocity.z * dt / BALL_R;
-        ballGroup.rotation.z -= ball.velocity.x * dt / BALL_R;
-      }
-
-      // ---------- Controls and camera modes ----------
-      const keys = new Set();
-      let cameraMode = "player";
-      let walkClock = 0;
-
-      const status = document.querySelector("#status");
-      const modeNames = {
-        first: "First Person",
-        player: "Player View",
-        dog: "Follow Dog"
-      };
-
-      function setCameraMode(mode) {
-        cameraMode = mode;
-        status.textContent = `Camera: ${modeNames[mode]}`;
-        document.querySelectorAll("#cameraButtons button").forEach((button) => {
-          button.classList.toggle("active", button.dataset.mode === mode);
+    // ==========================================
+    // 1. AUDIO SYNTHESIS
+    // ==========================================
+    const AudioSys = {
+      ctx: null,
+      init() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      bark(pitch = 1.0) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(185 * pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(280 * pitch, now + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(125 * pitch, now + 0.22);
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.25, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.25);
+      },
+      chirp() {
+        this.init();
+        const now = this.ctx.currentTime;
+        [587.33, 880].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.07);
+          gain.gain.setValueAtTime(0.08, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.25);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + idx * 0.07); osc.stop(now + idx * 0.07 + 0.26);
         });
-        avatar.visible = mode !== "first";
-      }
-
-      document.querySelectorAll("#cameraButtons button").forEach((button) => {
-        button.addEventListener("click", () => setCameraMode(button.dataset.mode));
-      });
-
-      window.addEventListener("keydown", (event) => {
-        const key = event.key.toLowerCase();
-        if (["w", "a", "s", "d", "q", "e", " "].includes(key)) {
-          event.preventDefault();
-        }
-        keys.add(key);
-
-        if (key === "1") setCameraMode("first");
-        if (key === "2") setCameraMode("player");
-        if (key === "3") setCameraMode("dog");
-        if (key === " " && !event.repeat) kickBall();
-      });
-
-      window.addEventListener("keyup", (event) => {
-        keys.delete(event.key.toLowerCase());
-      });
-
-      window.addEventListener("blur", () => keys.clear());
-
-      function kickBall() {
-        const forward = new THREE.Vector3(0, 0, 1)
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), player.rotation.y);
-
-        const toBall = new THREE.Vector3().subVectors(ball.position, player.position);
-        if (toBall.length() < 3.6) {
-          ball.velocity.addScaledVector(forward, 5.2);
-          ball.velocity.y = Math.max(ball.velocity.y, 2.5);
+      },
+      crunch() {
+        this.init();
+        for (let i = 0; i < 3; i++) {
+          const t = this.ctx.currentTime + i * 0.14;
+          const len = Math.floor(this.ctx.sampleRate * 0.08);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let j = 0; j < len; j++) data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (len * 0.35));
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.18;
+          src.connect(gain).connect(this.ctx.destination);
+          src.start(t);
         }
       }
+    };
 
-      function updatePlayer(dt) {
-        if (keys.has("q")) player.rotation.y += 2.1 * dt;
-        if (keys.has("e")) player.rotation.y -= 2.1 * dt;
+    // ==========================================
+    // 2. SCENE, LIGHTING & HOUSE
+    // ==========================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#c8dff5');
+    scene.fog = new THREE.FogExp2('#e8dfd1', 0.02);
 
-        const forward = new THREE.Vector3(0, 0, 1)
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), player.rotation.y);
-        const right = new THREE.Vector3(1, 0, 0)
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), player.rotation.y);
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 60);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
 
-        const move = new THREE.Vector3();
-        if (keys.has("w")) move.add(forward);
-        if (keys.has("s")) move.sub(forward);
-        if (keys.has("d")) move.add(right);
-        if (keys.has("a")) move.sub(right);
+    scene.add(new THREE.HemisphereLight('#fff8eb', '#7d634b', 0.9));
+    const sunLight = new THREE.DirectionalLight('#fff2d6', 1.8);
+    sunLight.position.set(7, 11, -6);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    scene.add(sunLight);
 
-        if (move.lengthSq() > 0) {
-          move.normalize();
-          player.position.addScaledVector(move, 3.2 * dt);
-          walkClock += dt * 10;
-        }
+    const ROOM_HALF = 6.5;
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.MeshStandardMaterial({ color: '#8f5e32', roughness: 0.5 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
 
-        // Keep the player inside the room.
-        player.position.x = THREE.MathUtils.clamp(
-          player.position.x,
-          -HALF_W + 0.55,
-          HALF_W - 0.55
-        );
-        player.position.z = THREE.MathUtils.clamp(
-          player.position.z,
-          BACK_Z + 0.55,
-          FRONT_Z - 0.55
-        );
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02);
 
-        // Small arm swing while walking.
-        const swing = move.lengthSq() > 0 ? Math.sin(walkClock) * 0.12 : 0;
-        armParts[0].rotation.x = swing;
-        armParts[1].rotation.x = -swing;
-      }
-
-      function updateDog(dt, elapsed) {
-        const target = new THREE.Vector3(ball.position.x, 0, ball.position.z);
-        const dogPosition = new THREE.Vector3(dogRoot.position.x, 0, dogRoot.position.z);
-        const towardBall = target.sub(dogPosition);
-        const distance = towardBall.length();
-
-        if (distance > 1.55) {
-          towardBall.normalize();
-          dogRoot.position.addScaledVector(towardBall, Math.min(1.25 * dt, distance - 1.4));
-          dogRoot.rotation.y = Math.atan2(towardBall.x, towardBall.z);
-        }
-
-        dogRoot.position.x = THREE.MathUtils.clamp(
-          dogRoot.position.x,
-          -HALF_W + 0.8,
-          HALF_W - 0.8
-        );
-        dogRoot.position.z = THREE.MathUtils.clamp(
-          dogRoot.position.z,
-          BACK_Z + 0.8,
-          FRONT_Z - 0.8
-        );
-
-        const bob = distance > 1.55 ? Math.sin(elapsed * 9) * 0.025 : 0;
-        dog.position.y = bob;
-        tailBase.rotation.x = -0.75 + Math.sin(elapsed * 7) * 0.18;
-      }
-
-      function updateCamera() {
-        const yaw = player.rotation.y;
-
-        if (cameraMode === "first") {
-          const headOffset = new THREE.Vector3(0, 1.61, 0)
-            .applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-          camera.position.copy(player.position).add(headOffset);
-          camera.rotation.set(0, yaw + Math.PI, 0);
-          return;
-        }
-
-        if (cameraMode === "dog") {
-          const behindDog = new THREE.Vector3(0, 2.2, -4.2)
-            .applyAxisAngle(new THREE.Vector3(0, 1, 0), dogRoot.rotation.y);
-          camera.position.copy(dogRoot.position).add(behindDog);
-          camera.lookAt(
-            dogRoot.position.x,
-            dogRoot.position.y + 1.0,
-            dogRoot.position.z + 0.4
-          );
-          return;
-        }
-
-        const behindPlayer = new THREE.Vector3(0, 2.35, -4.7)
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-        camera.position.copy(player.position).add(behindPlayer);
-        camera.lookAt(
-          player.position.x,
-          player.position.y + 1.25,
-          player.position.z
-        );
-      }
-
-      // ---------- Animation ----------
-      const clock = new THREE.Clock();
-
-      function animate() {
-        const dt = Math.min(clock.getDelta(), 0.04);
-        const elapsed = clock.elapsedTime;
-
-        updatePlayer(dt);
-        updateBall(dt);
-        updateDog(dt, elapsed);
-        updateCamera();
-
-        renderer.render(scene, camera);
-      }
-
-      renderer.setAnimationLoop(animate);
-      setCameraMode("player");
-
-      window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      });
-    } catch (error) {
-      console.error(error);
-      errorBox.style.display = "block";
-      errorBox.textContent =
-        "The 3D scene could not start. Check the browser console and confirm the Three.js CDN can load.";
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#f3ede2', roughness: 0.9 });
+    function addWall(w, h, x, y, z, rotY = 0) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.25), wallMat);
+      m.position.set(x, y, z); m.rotation.y = rotY; m.receiveShadow = true;
+      scene.add(m);
     }
+    addWall(14, 4.4, 0, 2.2, 7, 0);
+    addWall(14, 4.4, -7, 2.2, 0, Math.PI / 2);
+    addWall(14, 4.4, 7, 2.2, 0, Math.PI / 2);
+    addWall(4.5, 4.4, -4.75, 2.2, -7, 0);
+    addWall(4.5, 4.4, 4.75, 2.2, -7, 0);
+    addWall(5.0, 1.1, 0, 0.55, -7, 0);
+    addWall(5.0, 1.0, 0, 3.9, -7, 0);
+
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: '#faf7f2' }));
+    ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 4.4;
+    scene.add(ceiling);
+
+    // Living room furniture
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.025, 4.2), new THREE.MeshStandardMaterial({ color: '#d8cbb8', roughness: 0.9 }));
+    rug.position.set(0, 0.012, 0.4); rug.receiveShadow = true;
+    scene.add(rug);
+
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.65, 1.05), new THREE.MeshStandardMaterial({ color: '#455a64', roughness: 0.85 }));
+    sofa.position.set(0, 0.325, -3.2); sofa.castShadow = true;
+    scene.add(sofa);
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.48, 0.9), new THREE.MeshStandardMaterial({ color: '#6d4524', roughness: 0.45 }));
+    table.position.set(0, 0.24, -1.45); table.castShadow = true;
+    scene.add(table);
+
+    const dogBedPos = new THREE.Vector3(-4.5, 0, 3.8);
+    const bed = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.82, 0.16, 24), new THREE.MeshStandardMaterial({ color: '#8d493a', roughness: 0.9 }));
+    bed.position.copy(dogBedPos); bed.position.y = 0.08; bed.receiveShadow = true;
+    scene.add(bed);
+
+    const bowlsPos = new THREE.Vector3(4.5, 0, -3.5);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 24), new THREE.MeshStandardMaterial({ color: '#2b6cb0', roughness: 0.35 }));
+    bowl.position.set(bowlsPos.x, 0.07, bowlsPos.z); bowl.castShadow = true;
+    scene.add(bowl);
+
+    // ==========================================
+    // 3. CONTROLLABLE RC LASER & PUZZLE TOY
+    // ==========================================
+    const laserState = {
+      active: false,
+      autoSweep: false,
+      pos: new THREE.Vector3(0, 0.02, 0)
+    };
+    const laserDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.05, 16, 16),
+      new THREE.MeshBasicMaterial({ color: '#ff1e42' })
+    );
+    laserDot.visible = false;
+    scene.add(laserDot);
+
+    const laserBeamMat = new THREE.LineBasicMaterial({ color: '#ff2a55', transparent: true, opacity: 0.65 });
+    const laserBeam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), laserBeamMat);
+    laserBeam.visible = false;
+    scene.add(laserBeam);
+
+    function aimLaserAtClientPos(clientX, clientY) {
+      if (!laserState.active) return;
+      const rc = new THREE.Raycaster();
+      const coords = new THREE.Vector2(
+        (clientX / window.innerWidth) * 2 - 1,
+        -(clientY / window.innerHeight) * 2 + 1
+      );
+      rc.setFromCamera(coords, camera);
+      const hit = new THREE.Vector3();
+      if (rc.ray.intersectPlane(floorPlane, hit)) {
+        laserState.pos.x = THREE.MathUtils.clamp(hit.x, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+        laserState.pos.z = THREE.MathUtils.clamp(hit.z, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+        laserState.pos.y = 0.02;
+      }
+    }
+
+    // Interactive Treat Puzzle Box
+    const puzzleToy = new THREE.Group();
+    const puzzleBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.16, 0.42),
+      new THREE.MeshStandardMaterial({ color: '#38a169', roughness: 0.4 })
+    );
+    puzzleBox.position.y = 0.08; puzzleBox.castShadow = true;
+    puzzleToy.add(puzzleBox);
+    const puzzleSlider = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.06, 0.34),
+      new THREE.MeshStandardMaterial({ color: '#ecc94b', roughness: 0.4 })
+    );
+    puzzleSlider.position.y = 0.18;
+    puzzleToy.add(puzzleSlider);
+    puzzleToy.position.set(1.4, 0, 1.5);
+    scene.add(puzzleToy);
+
+    // Ball & Treat
+    const ballMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 20, 20),
+      new THREE.MeshStandardMaterial({ color: '#ccff00', roughness: 0.8 })
+    );
+    ballMesh.castShadow = true;
+    ballMesh.position.set(0.9, 0.085, 0.6);
+    scene.add(ballMesh);
+
+    const ballPhys = { pos: ballMesh.position, vel: new THREE.Vector3(), active: false, inMouth: false };
+
+    const treatMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.03, 16),
+      new THREE.MeshStandardMaterial({ color: '#b5763a', roughness: 0.8 })
+    );
+    treatMesh.visible = false;
+    scene.add(treatMesh);
+
+    // ==========================================
+    // 4. PAINTABLE 3D FUR CANVAS & BREED BUILDER
+    // ==========================================
+    const paintCanvas = document.createElement('canvas');
+    paintCanvas.width = 512;
+    paintCanvas.height = 512;
+    const paintCtx = paintCanvas.getContext('2d');
+    const paintTex = new THREE.CanvasTexture(paintCanvas);
+    paintTex.colorSpace = THREE.SRGBColorSpace;
+
+    function fillCoatCanvas(colorHex, pattern = 'solid', secondaryHex = '#f5f2eb') {
+      paintCtx.fillStyle = colorHex;
+      paintCtx.fillRect(0, 0, 512, 512);
+      if (pattern === 'spots') {
+        paintCtx.fillStyle = secondaryHex;
+        for (let i = 0; i < 36; i++) {
+          paintCtx.beginPath();
+          paintCtx.ellipse(Math.random() * 512, Math.random() * 512, 14 + Math.random() * 18, 12 + Math.random() * 16, Math.random() * Math.PI, 0, Math.PI * 2);
+          paintCtx.fill();
+        }
+      } else if (pattern === 'husky') {
+        paintCtx.fillStyle = secondaryHex;
+        paintCtx.fillRect(0, 270, 512, 242);
+      }
+      for (let i = 0; i < 6000; i++) {
+        paintCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+        paintCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 7);
+      }
+      paintTex.needsUpdate = true;
+    }
+
+    const PRESETS = {
+      golden:    { color: '#d89b48', secondary: '#f4e6cf', pattern: 'solid',  size: 1.00, legs: 1.00, snout: 1.00, fluff: 0.75, ears: 'floppy',       tail: 'feathered', pitch: 0.95 },
+      husky:     { color: '#4a4e54', secondary: '#f4f4f6', pattern: 'husky',  size: 0.98, legs: 1.05, snout: 1.05, fluff: 0.85, ears: 'pointed',      tail: 'curled',    pitch: 1.00 },
+      corgi:     { color: '#d97b29', secondary: '#f7f3eb', pattern: 'husky',  size: 0.94, legs: 0.52, snout: 0.92, fluff: 0.65, ears: 'largePointed', tail: 'bob',       pitch: 1.25 },
+      dalmatian: { color: '#f4f4f2', secondary: '#1d1d20', pattern: 'spots',  size: 1.00, legs: 1.15, snout: 1.08, fluff: 0.25, ears: 'floppy',       tail: 'whip',      pitch: 0.92 },
+      doberman:  { color: '#232020', secondary: '#a85828', pattern: 'husky',  size: 1.05, legs: 1.22, snout: 1.20, fluff: 0.15, ears: 'pointed',      tail: 'bob',       pitch: 0.85 },
+      pug:       { color: '#d6b68a', secondary: '#26211e', pattern: 'solid',  size: 0.88, legs: 0.65, snout: 0.44, fluff: 0.25, ears: 'button',       tail: 'curled',    pitch: 1.35 },
+      poodle:    { color: '#d4844a', secondary: '#f0be92', pattern: 'solid',  size: 0.95, legs: 1.12, snout: 1.05, fluff: 1.00, ears: 'longFloppy',   tail: 'pom',       pitch: 1.10 },
+      shiba:     { color: '#d46a24', secondary: '#f7f1e6', pattern: 'husky',  size: 0.90, legs: 0.88, snout: 0.90, fluff: 0.65, ears: 'pointed',      tail: 'curled',    pitch: 1.18 }
+    };
+
+    const dogConfig = { ...PRESETS.golden };
+    fillCoatCanvas(dogConfig.color, dogConfig.pattern, dogConfig.secondary);
+
+    class CustomizableDog {
+      constructor() {
+        this.root = new THREE.Group();
+        this.paintTargets = [];
+        this.rig = {};
+        scene.add(this.root);
+        this.rebuild();
+      }
+
+      rebuild() {
+        while (this.root.children.length) this.root.remove(this.root.children[0]);
+        this.paintTargets = [];
+
+        const coatMat = new THREE.MeshStandardMaterial({
+          map: paintTex,
+          roughness: 0.6 + dogConfig.fluff * 0.28,
+          metalness: 0.02
+        });
+        const trimMat = new THREE.MeshStandardMaterial({ color: dogConfig.secondary, roughness: 0.75 });
+        const noseMat = new THREE.MeshStandardMaterial({ color: '#191716', roughness: 0.25 });
+        const eyeMat = new THREE.MeshStandardMaterial({ color: '#24160e', roughness: 0.1 });
+
+        const s = dogConfig.size;
+        const legScale = dogConfig.legs;
+        const hipH = 0.56 * legScale + 0.14 * s;
+
+        const body = new THREE.Group();
+        body.position.y = hipH;
+        this.root.add(body);
+        this.rig.body = body;
+        this.rig.hipH = hipH;
+
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.24 * s, 22, 18), coatMat);
+        chest.scale.set(0.95, 1.06, 1.24);
+        chest.position.set(0, 0.02 * s, 0.22 * s);
+        chest.castShadow = true;
+        body.add(chest);
+        this.paintTargets.push(chest);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19 * s, 0.22 * s, 0.44 * s, 18), coatMat);
+        torso.rotation.x = Math.PI / 2;
+        torso.castShadow = true;
+        body.add(torso);
+        this.paintTargets.push(torso);
+
+        const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.21 * s, 20, 16), coatMat);
+        pelvis.position.set(0, 0.02 * s, -0.24 * s);
+        pelvis.castShadow = true;
+        body.add(pelvis);
+        this.paintTargets.push(pelvis);
+
+        const neck = new THREE.Group();
+        neck.position.set(0, 0.14 * s, 0.36 * s);
+        body.add(neck);
+        this.rig.neck = neck;
+
+        const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.17 * s, 0.3 * s, 16), coatMat);
+        neckMesh.position.set(0, 0.12 * s, 0.05 * s);
+        neckMesh.rotation.x = 0.35;
+        neck.add(neckMesh);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.26 * s, 0.12 * s);
+        neck.add(head);
+        this.rig.head = head;
+
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.16 * s, 22, 18), coatMat);
+        cranium.castShadow = true;
+        head.add(cranium);
+        this.paintTargets.push(cranium);
+
+        const snoutLen = 0.22 * dogConfig.snout * s;
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.15 * s, 0.09 * s, snoutLen), trimMat);
+        snout.position.set(0, -0.025 * s, 0.13 * s + snoutLen * 0.45);
+        snout.castShadow = true;
+        head.add(snout);
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035 * s, 14, 12), noseMat);
+        nose.position.set(0, 0.005 * s, 0.14 * s + snoutLen * 0.92);
+        head.add(nose);
+
+        const jaw = new THREE.Group();
+        jaw.position.set(0, -0.065 * s, 0.09 * s);
+        head.add(jaw);
+        this.rig.jaw = jaw;
+
+        const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(0.12 * s, 0.04 * s, snoutLen * 0.85), trimMat);
+        lowerJaw.position.set(0, -0.01 * s, snoutLen * 0.42);
+        jaw.add(lowerJaw);
+
+        const mouthSocket = new THREE.Group();
+        mouthSocket.position.set(0, -0.05 * s, 0.15 * s + snoutLen * 0.85);
+        head.add(mouthSocket);
+        this.rig.mouthSocket = mouthSocket;
+
+        [-0.068 * s, 0.068 * s].forEach(ex => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026 * s, 14, 14), eyeMat);
+          eye.position.set(ex, 0.04 * s, 0.135 * s);
+          head.add(eye);
+        });
+
+        this.rig.ears = [];
+        [-1, 1].forEach(side => {
+          const ep = new THREE.Group();
+          ep.position.set(side * 0.13 * s, 0.1 * s, -0.01 * s);
+          head.add(ep);
+
+          let em;
+          if (dogConfig.ears === 'pointed' || dogConfig.ears === 'largePointed') {
+            const h = (dogConfig.ears === 'largePointed' ? 0.22 : 0.16) * s;
+            em = new THREE.Mesh(new THREE.ConeGeometry(0.052 * s, h, 12), coatMat);
+            em.position.set(side * 0.01 * s, h * 0.45, 0);
+            em.rotation.z = -side * 0.15;
+          } else if (dogConfig.ears === 'button') {
+            em = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 12, 12), noseMat);
+            em.scale.set(0.6, 1.0, 0.9);
+            em.position.set(side * 0.02 * s, -0.02 * s, 0.02 * s);
+          } else {
+            const len = (dogConfig.ears === 'longFloppy' ? 0.27 : 0.19) * s;
+            em = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * s, 0.058 * s, len, 12), coatMat);
+            em.scale.set(0.55, 1, 1.15);
+            em.position.set(side * 0.03 * s, -len * 0.44, 0.01 * s);
+            em.rotation.z = -side * 0.18;
+          }
+          em.castShadow = true;
+          ep.add(em);
+          this.rig.ears.push(ep);
+        });
+
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.06 * s, -0.38 * s);
+        body.add(tail);
+        this.rig.tail = tail;
+
+        if (dogConfig.tail === 'bob') {
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.05 * s, 12, 12), coatMat);
+          b.position.set(0, 0.02 * s, -0.04 * s);
+          tail.add(b);
+        } else if (dogConfig.tail === 'curled') {
+          const c = new THREE.Mesh(new THREE.TorusGeometry(0.085 * s, 0.032 * s, 10, 18, Math.PI * 1.45), coatMat);
+          c.rotation.y = Math.PI / 2;
+          c.position.set(0, 0.08 * s, -0.05 * s);
+          tail.add(c);
+        } else if (dogConfig.tail === 'pom') {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.07 * s, 14, 14), trimMat);
+          p.position.set(0, 0.14 * s, -0.14 * s);
+          tail.add(p);
+        } else {
+          const tLen = 0.36 * s;
+          const tm = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * s, 0.045 * s, tLen, 12), coatMat);
+          tm.rotation.x = -0.95;
+          tm.position.set(0, 0.1 * s, -tLen * 0.42);
+          tm.castShadow = true;
+          tail.add(tm);
+        }
+
+        this.rig.legs = {};
+        const uLen = 0.28 * legScale;
+        const lLen = 0.27 * legScale;
+        const rT = 0.052 * s;
+        [
+          { k: 'FL', x:  0.14 * s, z:  0.23 * s },
+          { k: 'FR', x: -0.14 * s, z:  0.23 * s },
+          { k: 'BL', x:  0.14 * s, z: -0.23 * s },
+          { k: 'BR', x: -0.14 * s, z: -0.23 * s }
+        ].forEach(spec => {
+          const hip = new THREE.Group();
+          hip.position.set(spec.x, -0.04 * s, spec.z);
+          body.add(hip);
+
+          const up = new THREE.Mesh(new THREE.CylinderGeometry(rT * 1.1, rT * 0.85, uLen, 12), coatMat);
+          up.position.y = -uLen * 0.5; up.castShadow = true;
+          hip.add(up);
+
+          const knee = new THREE.Group();
+          knee.position.y = -uLen;
+          hip.add(knee);
+
+          const lo = new THREE.Mesh(new THREE.CylinderGeometry(rT * 0.8, rT * 0.65, lLen, 12), trimMat);
+          lo.position.y = -lLen * 0.5; lo.castShadow = true;
+          knee.add(lo);
+
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(rT * 0.9, 12, 10), trimMat);
+          paw.scale.set(1.05, 0.65, 1.3);
+          paw.position.set(0, -lLen, 0.02 * s);
+          knee.add(paw);
+
+          this.rig.legs[spec.k] = { hip, knee };
+        });
+      }
+    }
+
+    const dog = new CustomizableDog();
+    dog.root.position.set(0, 0, 0.8);
+
+    // ==========================================
+    // 5. STATE, BOREDOM & ENRICHMENT SYSTEM
+    // ==========================================
+    const state = {
+      name: 'Waffles',
+      mode: 'curious',
+      happiness: 85,
+      fullness: 78,
+      energy: 90,
+      boredom: 15,
+      gait: 0,
+      timer: 0,
+      target: new THREE.Vector3(0, 0, 0.8),
+      exploreCooldown: 1.5,
+      paintEnabled: true,
+      paintColor: '#ff595e',
+      brushSize: 22
+    };
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+    }
+
+    const bubbleEl = document.getElementById('bubble');
+    let bubbleTimer = 0;
+    function showBubble(emoji) {
+      bubbleEl.textContent = emoji;
+      bubbleEl.style.opacity = '1';
+      bubbleTimer = 1.4;
+    }
+
+    function refreshHUD() {
+      state.happiness = THREE.MathUtils.clamp(state.happiness, 0, 100);
+      state.fullness = THREE.MathUtils.clamp(state.fullness, 0, 100);
+      state.energy = THREE.MathUtils.clamp(state.energy, 0, 100);
+      state.boredom = THREE.MathUtils.clamp(state.boredom, 0, 100);
+
+      document.getElementById('bar-happy').style.width = `${state.happiness}%`;
+      document.getElementById('bar-hunger').style.width = `${state.fullness}%`;
+      document.getElementById('bar-energy').style.width = `${state.energy}%`;
+      document.getElementById('bar-boredom').style.width = `${state.boredom}%`;
+      document.getElementById('dog-title-name').textContent = state.name;
+      document.getElementById('dog-state-badge').textContent = state.mode;
+    }
+
+    // ==========================================
+    // 6. JOYSTICK + CANVAS LOOK, LASER & PAINT
+    // ==========================================
+    const player = {
+      pos: new THREE.Vector3(0, 1.65, 4.3),
+      yaw: 0,
+      pitch: -0.06,
+      followCam: false
+    };
+
+    const joyVec = { x: 0, y: 0 };
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+
+    joyZone.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      updateJoystick(e);
+    });
+    joyZone.addEventListener('pointermove', e => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        updateJoystick(e);
+      }
+    });
+    function releaseJoystick(e) {
+      if (e.pointerId === joyPointerId) {
+        joyPointerId = null;
+        joyVec.x = 0; joyVec.y = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+    }
+    joyZone.addEventListener('pointerup', releaseJoystick);
+    joyZone.addEventListener('pointercancel', releaseJoystick);
+
+    function updateJoystick(e) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = 34;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR;
+      joyVec.y = dy / maxR;
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    const drawerEl = document.getElementById('studio-drawer');
+    const panelPainterEl = document.getElementById('panel-painter');
+    const isDrawerOpen = () => drawerEl.classList.contains('open');
+    const isPainterActive = () => isDrawerOpen() && panelPainterEl.style.display !== 'none';
+
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    let canvasPointerId = null;
+    let lastPointer = { x: 0, y: 0 };
+    let isPainting = false;
+
+    function paintAtClientPos(clientX, clientY) {
+      ndc.x = (clientX / window.innerWidth) * 2 - 1;
+      ndc.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(dog.paintTargets, false);
+      if (hits.length > 0 && hits[0].uv) {
+        const uv = hits[0].uv;
+        const px = uv.x * paintCanvas.width;
+        const py = (1 - uv.y) * paintCanvas.height;
+        paintCtx.fillStyle = state.paintColor;
+        paintCtx.beginPath();
+        paintCtx.arc(px, py, state.brushSize * 0.5, 0, Math.PI * 2);
+        paintCtx.fill();
+        paintTex.needsUpdate = true;
+        return true;
+      }
+      return false;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (e.pointerId === joyPointerId) return;
+      canvasPointerId = e.pointerId;
+      lastPointer = { x: e.clientX, y: e.clientY };
+
+      if (isPainterActive() && state.paintEnabled && paintAtClientPos(e.clientX, e.clientY)) {
+        isPainting = true;
+        return;
+      }
+
+      if (laserState.active) {
+        aimLaserAtClientPos(e.clientX, e.clientY);
+        return;
+      }
+
+      ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
+      ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.intersectObjects(dog.root.children, true).length > 0) {
+        petDog();
+      } else if (raycaster.intersectObjects(puzzleToy.children, true).length > 0) {
+        triggerPuzzleToy();
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (e.pointerId !== canvasPointerId) return;
+      if (isPainting) {
+        paintAtClientPos(e.clientX, e.clientY);
+        return;
+      }
+      if (laserState.active && !laserState.autoSweep) {
+        aimLaserAtClientPos(e.clientX, e.clientY);
+        return;
+      }
+      const dx = e.clientX - lastPointer.x;
+      const dy = e.clientY - lastPointer.y;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      player.yaw -= dx * 0.0045;
+      player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.05, 0.85);
+    });
+
+    function releaseCanvasPointer(e) {
+      if (e.pointerId === canvasPointerId) {
+        canvasPointerId = null;
+        isPainting = false;
+      }
+    }
+    renderer.domElement.addEventListener('pointerup', releaseCanvasPointer);
+    renderer.domElement.addEventListener('pointercancel', releaseCanvasPointer);
+
+    // ==========================================
+    // 7. STUDIO UI BINDINGS & ACTIONS
+    // ==========================================
+    const COLORS = ['#d89b48', '#4a4e54', '#d97b29', '#f4f4f2', '#232020', '#d6b68a', '#d4844a', '#ff595e', '#4ea8de', '#80ed99'];
+    const coatRow = document.getElementById('coat-swatches');
+    const paintRow = document.getElementById('paint-swatches');
+
+    COLORS.forEach((hex, idx) => {
+      const s1 = document.createElement('div');
+      s1.className = 'swatch' + (idx === 0 ? ' selected' : '');
+      s1.style.background = hex;
+      s1.onclick = () => {
+        coatRow.querySelectorAll('.swatch').forEach(el => el.classList.remove('selected'));
+        s1.classList.add('selected');
+        dogConfig.color = hex;
+        fillCoatCanvas(dogConfig.color, dogConfig.pattern, dogConfig.secondary);
+        dog.rebuild();
+      };
+      coatRow.appendChild(s1);
+
+      const s2 = document.createElement('div');
+      s2.className = 'swatch' + (hex === state.paintColor ? ' selected' : '');
+      s2.style.background = hex;
+      s2.onclick = () => {
+        paintRow.querySelectorAll('.swatch').forEach(el => el.classList.remove('selected'));
+        s2.classList.add('selected');
+        state.paintColor = hex;
+      };
+      paintRow.appendChild(s2);
+    });
+
+    const toggleStudioBtn = document.getElementById('toggle-studio-btn');
+    toggleStudioBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = drawerEl.classList.toggle('open');
+      toggleStudioBtn.classList.toggle('active', open);
+    });
+
+    document.getElementById('close-drawer-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      drawerEl.classList.remove('open');
+      toggleStudioBtn.classList.remove('active');
+    });
+
+    document.getElementById('tab-builder').addEventListener('click', () => {
+      document.getElementById('tab-builder').classList.add('active');
+      document.getElementById('tab-painter').classList.remove('active');
+      document.getElementById('panel-builder').style.display = 'block';
+      panelPainterEl.style.display = 'none';
+    });
+
+    document.getElementById('tab-painter').addEventListener('click', () => {
+      document.getElementById('tab-painter').classList.add('active');
+      document.getElementById('tab-builder').classList.remove('active');
+      panelPainterEl.style.display = 'block';
+      document.getElementById('panel-builder').style.display = 'none';
+      toast('Drag on Waffles to paint his fur!');
+    });
+
+    document.getElementById('dog-name-input').addEventListener('input', e => {
+      state.name = e.target.value.trim() || 'Waffles';
+      refreshHUD();
+    });
+
+    document.getElementById('preset-select').addEventListener('change', e => {
+      const p = PRESETS[e.target.value];
+      if (!p) return;
+      Object.assign(dogConfig, p);
+      fillCoatCanvas(dogConfig.color, dogConfig.pattern, dogConfig.secondary);
+      syncBuilderInputs();
+      dog.rebuild();
+      AudioSys.bark(dogConfig.pitch);
+      toast(`Loaded ${e.target.selectedOptions[0].text} preset!`);
+    });
+
+    function syncBuilderInputs() {
+      document.getElementById('sl-size').value = dogConfig.size;
+      document.getElementById('val-size').textContent = dogConfig.size.toFixed(2);
+      document.getElementById('sl-legs').value = dogConfig.legs;
+      document.getElementById('val-legs').textContent = dogConfig.legs.toFixed(2);
+      document.getElementById('sl-snout').value = dogConfig.snout;
+      document.getElementById('val-snout').textContent = dogConfig.snout.toFixed(2);
+      document.getElementById('sl-fluff').value = dogConfig.fluff;
+      document.getElementById('val-fluff').textContent = dogConfig.fluff.toFixed(2);
+      document.getElementById('sel-ears').value = dogConfig.ears;
+      document.getElementById('sel-tail').value = dogConfig.tail;
+    }
+
+    ['size', 'legs', 'snout', 'fluff'].forEach(key => {
+      const sl = document.getElementById(`sl-${key}`);
+      sl.addEventListener('input', () => {
+        dogConfig[key] = parseFloat(sl.value);
+        document.getElementById(`val-${key}`).textContent = dogConfig[key].toFixed(2);
+        dog.rebuild();
+      });
+    });
+
+    document.getElementById('sel-ears').addEventListener('change', e => { dogConfig.ears = e.target.value; dog.rebuild(); });
+    document.getElementById('sel-tail').addEventListener('change', e => { dogConfig.tail = e.target.value; dog.rebuild(); });
+
+    document.getElementById('btn-paint-mode').addEventListener('click', e => {
+      state.paintEnabled = !state.paintEnabled;
+      e.target.textContent = state.paintEnabled ? '🖌️ Paint: ON' : '✋ Rotate Only';
+      e.target.classList.toggle('active', state.paintEnabled);
+    });
+    document.getElementById('btn-clear-paint').addEventListener('click', () => {
+      fillCoatCanvas(dogConfig.color, dogConfig.pattern, dogConfig.secondary);
+      dog.rebuild();
+      toast('Coat reset!');
+    });
+    document.getElementById('sl-brush').addEventListener('input', e => {
+      state.brushSize = parseInt(e.target.value, 10);
+      document.getElementById('val-brush').textContent = `${state.brushSize}px`;
+    });
+
+    document.getElementById('toggle-cam-btn').addEventListener('click', e => {
+      player.followCam = !player.followCam;
+      e.target.textContent = player.followCam ? '🎥 Cam: Follow Dog' : '🎥 Cam: 1st Person';
+      e.target.classList.toggle('active', player.followCam);
+    });
+
+    const laserBtn = document.getElementById('act-laser');
+    const laserAutoBtn = document.getElementById('act-laser-auto');
+
+    function setLaserActive(enabled) {
+      laserState.active = enabled;
+      laserDot.visible = enabled;
+      laserBeam.visible = enabled;
+      laserBtn.textContent = enabled ? '🔴 RC Laser: ON' : '🔴 RC Laser: OFF';
+      laserBtn.classList.toggle('active', enabled);
+      if (enabled) {
+        const hit = new THREE.Vector3();
+        const rc = new THREE.Raycaster();
+        rc.setFromCamera(new THREE.Vector2(0, -0.15), camera);
+        if (rc.ray.intersectPlane(floorPlane, hit)) {
+          laserState.pos.x = THREE.MathUtils.clamp(hit.x, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+          laserState.pos.z = THREE.MathUtils.clamp(hit.z, -ROOM_HALF + 0.3, ROOM_HALF - 0.3);
+        }
+        state.mode = 'laser';
+        state.boredom -= 22;
+        state.happiness += 8;
+        showBubble('🔴');
+        toast(`Drag on the room to aim the laser for ${state.name}!`);
+      } else {
+        laserState.autoSweep = false;
+        laserAutoBtn.classList.remove('active');
+        if (state.mode === 'laser') state.mode = 'curious';
+      }
+    }
+
+    laserBtn.addEventListener('click', () => {
+      AudioSys.chirp();
+      setLaserActive(!laserState.active);
+    });
+
+    laserAutoBtn.addEventListener('click', () => {
+      AudioSys.chirp();
+      if (!laserState.active) setLaserActive(true);
+      laserState.autoSweep = !laserState.autoSweep;
+      laserAutoBtn.classList.toggle('active', laserState.autoSweep);
+      toast(laserState.autoSweep ? 'Laser Auto-Sweep ON' : 'Manual Laser Aim ON');
+    });
+
+    function triggerPuzzleToy() {
+      AudioSys.chirp();
+      state.mode = 'puzzle';
+      state.target.copy(puzzleToy.position);
+      state.boredom -= 22;
+      state.happiness += 8;
+      showBubble('🧩');
+      toast(`${state.name} is solving the treat puzzle toy!`);
+    }
+    document.getElementById('act-puzzle').addEventListener('click', triggerPuzzleToy);
+
+    document.getElementById('act-ball').addEventListener('click', () => {
+      AudioSys.chirp();
+      ballPhys.inMouth = false;
+      ballPhys.active = true;
+      scene.add(ballMesh);
+      const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0.35, -Math.cos(player.yaw)).normalize();
+      ballPhys.pos.copy(player.pos).addScaledVector(fwd, 0.7);
+      ballPhys.pos.y = 1.2;
+      ballPhys.vel.copy(fwd).multiplyScalar(7.2);
+      ballPhys.vel.y = 3.0;
+      state.mode = 'fetch';
+      state.boredom -= 18;
+      showBubble('🎾');
+    });
+
+    document.getElementById('act-treat').addEventListener('click', () => {
+      AudioSys.chirp();
+      const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
+      treatMesh.position.set(
+        THREE.MathUtils.clamp(player.pos.x + fwd.x * 1.4, -5.2, 5.2),
+        0.02,
+        THREE.MathUtils.clamp(player.pos.z + fwd.z * 1.4, -5.2, 5.2)
+      );
+      treatMesh.visible = true;
+      state.mode = 'eat';
+      state.target.copy(treatMesh.position);
+      showBubble('🦴');
+    });
+
+    document.getElementById('act-feed').addEventListener('click', () => {
+      AudioSys.chirp();
+      state.mode = 'eat';
+      state.target.set(bowlsPos.x - 0.4, 0, bowlsPos.z + 0.4);
+      showBubble('🥣');
+      toast(`Filled ${state.name}'s bowl!`);
+    });
+
+    function petDog() {
+      AudioSys.chirp();
+      state.happiness += 8;
+      state.boredom -= 10;
+      if (state.mode === 'sleep') state.mode = 'curious';
+      showBubble('❤️');
+    }
+    document.getElementById('act-pet').addEventListener('click', petDog);
+
+    document.getElementById('act-spin').addEventListener('click', () => {
+      AudioSys.bark(dogConfig.pitch);
+      state.mode = 'spin';
+      state.timer = 1.2;
+      state.boredom -= 12;
+      showBubble('💫');
+    });
+
+    document.getElementById('act-speak').addEventListener('click', () => {
+      AudioSys.bark(dogConfig.pitch);
+      showBubble('🐾');
+    });
+
+    document.getElementById('act-sleep').addEventListener('click', () => {
+      setLaserActive(false);
+      state.mode = 'sleep';
+      state.target.copy(dogBedPos);
+      showBubble('💤');
+      toast(`${state.name} is heading to bed.`);
+    });
+
+    // ==========================================
+    // 8. MAIN LOOP
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function moveDogTo(pos, speed, dt) {
+      const dx = pos.x - dog.root.position.x;
+      const dz = pos.z - dog.root.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.08) {
+        const vx = (dx / dist) * Math.min(dist, speed * dt);
+        const vz = (dz / dist) * Math.min(dist, speed * dt);
+        dog.root.position.x += vx;
+        dog.root.position.z += vz;
+        const angle = Math.atan2(dx, dz);
+        let diff = angle - dog.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        dog.root.rotation.y += diff * Math.min(1, dt * 9);
+      }
+      return dist;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.getElapsedTime();
+
+      const kFwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+      const kRight = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+      const moveZ = kFwd - joyVec.y;
+      const moveX = kRight + joyVec.x;
+
+      if (Math.hypot(moveX, moveZ) > 0.05) {
+        const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        const v = new THREE.Vector3().addScaledVector(fwd, moveZ).addScaledVector(right, moveX);
+        if (v.length() > 1) v.normalize();
+        player.pos.addScaledVector(v, 3.6 * dt);
+        player.pos.x = THREE.MathUtils.clamp(player.pos.x, -ROOM_HALF + 0.5, ROOM_HALF - 0.5);
+        player.pos.z = THREE.MathUtils.clamp(player.pos.z, -ROOM_HALF + 0.5, ROOM_HALF - 0.5);
+      }
+
+      if (player.followCam) {
+        const offset = new THREE.Vector3(Math.sin(player.yaw) * 2.3, 1.3 - player.pitch, Math.cos(player.yaw) * 2.3);
+        camera.position.lerp(dog.root.position.clone().add(offset), 0.12);
+        camera.lookAt(dog.root.position.x, dog.root.position.y + 0.4, dog.root.position.z);
+      } else {
+        camera.position.copy(player.pos);
+        const dir = new THREE.Vector3(
+          -Math.sin(player.yaw) * Math.cos(player.pitch),
+          Math.sin(player.pitch),
+          -Math.cos(player.yaw) * Math.cos(player.pitch)
+        );
+        camera.lookAt(player.pos.clone().add(dir));
+      }
+
+      if (laserState.active) {
+        if (laserState.autoSweep) {
+          laserState.pos.x = Math.sin(t * 2.3) * 3.4;
+          laserState.pos.z = Math.cos(t * 1.7) * 2.8;
+        }
+        laserDot.position.copy(laserState.pos);
+        const posAttr = laserBeam.geometry.getAttribute('position');
+        posAttr.setXYZ(0, player.pos.x, player.pos.y - 0.25, player.pos.z);
+        posAttr.setXYZ(1, laserState.pos.x, laserState.pos.y, laserState.pos.z);
+        posAttr.needsUpdate = true;
+      }
+
+      if (ballPhys.active && !ballPhys.inMouth) {
+        ballPhys.vel.y -= 9.8 * dt;
+        ballPhys.pos.addScaledVector(ballPhys.vel, dt);
+        if (ballPhys.pos.y <= 0.085) {
+          ballPhys.pos.y = 0.085;
+          if (Math.abs(ballPhys.vel.y) > 0.6) {
+            ballPhys.vel.y = -ballPhys.vel.y * 0.62;
+            ballPhys.vel.x *= 0.78;
+            ballPhys.vel.z *= 0.78;
+          } else {
+            ballPhys.vel.set(0, 0, 0);
+            ballPhys.active = false;
+          }
+        }
+      }
+
+      state.boredom += dt * 0.85;
+      state.fullness -= dt * 0.3;
+      state.energy -= dt * 0.2;
+      if (state.boredom > 70) {
+        state.happiness -= dt * 0.4;
+      }
+      refreshHUD();
+
+      let speed = 0;
+      if (state.mode === 'laser' && laserState.active) {
+        moveDogTo(laserState.pos, 4.1, dt);
+        speed = 4.1;
+      } else if (state.mode === 'puzzle') {
+        const d = moveDogTo(state.target, 2.5, dt);
+        speed = d > 0.3 ? 2.5 : 0;
+        if (d <= 0.3) {
+          puzzleSlider.position.z = Math.sin(t * 14) * 0.06;
+          state.timer += dt;
+          if (state.timer > 1.8) {
+            AudioSys.crunch();
+            state.fullness += 14;
+            state.boredom -= 15;
+            state.timer = 0;
+            puzzleSlider.position.z = 0;
+            state.mode = 'curious';
+            showBubble('🦴');
+            toast(`${state.name} popped a treat out of the puzzle toy!`);
+          }
+        }
+      } else if (state.mode === 'fetch') {
+        const d = moveDogTo(ballPhys.pos, 3.8, dt);
+        speed = 3.8;
+        if (d < 0.45 && ballPhys.pos.y < 0.5) {
+          ballPhys.inMouth = true;
+          ballPhys.active = false;
+          dog.rig.mouthSocket.add(ballMesh);
+          ballMesh.position.set(0, 0, 0);
+          state.mode = 'return';
+        }
+      } else if (state.mode === 'return') {
+        const d = moveDogTo(player.pos, 3.1, dt);
+        speed = 3.1;
+        if (d < 1.35) {
+          ballPhys.inMouth = false;
+          scene.add(ballMesh);
+          ballMesh.position.set(dog.root.position.x, 0.085, dog.root.position.z);
+          state.mode = 'curious';
+          state.happiness += 7;
+          showBubble('🎉');
+        }
+      } else if (state.mode === 'eat') {
+        const d = moveDogTo(state.target, 2.3, dt);
+        speed = d > 0.25 ? 2.3 : 0;
+        if (d <= 0.25) {
+          state.timer += dt;
+          if (state.timer > 1.5) {
+            AudioSys.crunch();
+            treatMesh.visible = false;
+            state.fullness += 20;
+            state.happiness += 8;
+            state.timer = 0;
+            state.mode = 'curious';
+            showBubble('😋');
+          }
+        }
+      } else if (state.mode === 'sleep') {
+        const d = moveDogTo(dogBedPos, 1.8, dt);
+        speed = d > 0.2 ? 1.8 : 0;
+        if (d <= 0.2) {
+          state.energy += dt * 7;
+          if (state.energy >= 99) state.mode = 'curious';
+        }
+      } else if (state.mode === 'spin') {
+        state.timer -= dt;
+        dog.root.rotation.y += dt * 7.5;
+        speed = 1.8;
+        if (state.timer <= 0) state.mode = 'curious';
+      } else {
+        state.exploreCooldown -= dt;
+        if (state.exploreCooldown <= 0) {
+          const radius = state.boredom > 65 ? 5.2 : 2.8;
+          state.target.set(
+            THREE.MathUtils.clamp((Math.random() - 0.5) * radius * 2, -5.2, 5.2),
+            0,
+            THREE.MathUtils.clamp((Math.random() - 0.5) * radius * 2, -5.2, 5.2)
+          );
+          state.exploreCooldown = state.boredom > 65 ? 2.0 : 3.8;
+        }
+        const moveSpd = state.boredom > 65 ? 2.7 : 1.5;
+        const d = moveDogTo(state.target, moveSpd, dt);
+        speed = d > 0.15 ? moveSpd : 0;
+      }
+
+      const rig = dog.rig;
+      if (state.mode === 'sleep' && speed === 0) {
+        rig.body.position.y = THREE.MathUtils.lerp(rig.body.position.y, rig.hipH * 0.45, 0.1);
+        Object.values(rig.legs).forEach(l => { l.hip.rotation.x = THREE.MathUtils.lerp(l.hip.rotation.x, 1.1, 0.1); });
+      } else if (speed > 0.05) {
+        state.gait += dt * (5 + speed * 2.2);
+        const s1 = Math.sin(state.gait) * 0.55;
+        const s2 = Math.sin(state.gait + Math.PI) * 0.55;
+        rig.legs.FL.hip.rotation.x = s1; rig.legs.BR.hip.rotation.x = s1;
+        rig.legs.FR.hip.rotation.x = s2; rig.legs.BL.hip.rotation.x = s2;
+        rig.body.position.y = rig.hipH + Math.abs(Math.sin(state.gait)) * 0.03;
+      } else {
+        rig.body.position.y = rig.hipH + Math.sin(t * 2.5) * 0.01;
+        Object.values(rig.legs).forEach(l => { l.hip.rotation.x = THREE.MathUtils.lerp(l.hip.rotation.x, 0, 0.15); });
+      }
+
+      rig.tail.rotation.y = Math.sin(t * (5 + (state.happiness / 100) * 10)) * 0.38;
+      rig.head.rotation.z = Math.sin(t * 1.3) * 0.08;
+
+      if (bubbleTimer > 0) {
+        bubbleTimer -= dt;
+        const wp = new THREE.Vector3();
+        rig.head.getWorldPosition(wp);
+        wp.y += 0.35;
+        wp.project(camera);
+        bubbleEl.style.left = `${(wp.x * 0.5 + 0.5) * window.innerWidth}px`;
+        bubbleEl.style.top = `${(-wp.y * 0.5 + 0.5) * window.innerHeight}px`;
+        if (bubbleTimer <= 0) bubbleEl.style.opacity = '0';
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    refreshHUD();
+    animate();
   </script>
 </body>
 </html>
